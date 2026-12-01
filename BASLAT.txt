@@ -43,3 +43,7 @@ KOD YAPISI
 - Yeni bir fonksiyon, onu çağıran en alttaki dosyaya ya da daha altına konmalı.
 - kod/sprites.gd: piksel sanat üreticisi (ayrı, bağımsız script).
 - _eski/araclar: geçmişte kullanılmış tek seferlik yama scriptleri.
+
+CANLI ÖNİZLEME
+- python araclar/canli.py  → oyunu ayrı pencerede açar, .gd/.tscn/shader/görsel
+  dosyaları değişince oyunu kapatıp yeniden açar. Durdurmak: Ctrl+C.
