@@ -98,12 +98,12 @@ func draw_tutorial() -> void:
 				msg = "Robotu raftan sahadaki YERLEŞİM ALANI'na sürükle. (Sağ tık da olur.)"
 		3:
 			target = Rect2(1180, 8, 92, 30)
-			msg = "Hazırsın! SAVAŞ'a bas. Robotlar kendi kendine savaşır."
+			msg = "Hazırsın! SAVAŞ'a bas. Düşman ordusu arenaya iner, robotlar kendi kendine savaşır."
 		4:
 			if wave < 2:
 				return
 			target = Rect2(GRID_O, Vector2(GCOLS * CELL, GROWS * CELL))
-			msg = "ERİTME: Bir robotu sürükleyip başka bir robotun üstüne bırak. Alttaki güçlenir, modül kazanır, yıldız atlar."
+			msg = "EMME: Bir robotu sürükleyip başka bir robotun üstüne bırak. Alttaki onu emer, seviye atlar. Sv.3'te terfi!"
 		5:
 			target = Rect2(1076, 622, 90, 78)
 			msg = "PAZAR her dalga yenilenir. Fazla hurdanı eşyalara harca!"
@@ -386,7 +386,7 @@ func draw_info() -> void:
 		selected = null
 	if r == null:
 		txt(Vector2(24, 520), "NASIL OYNANIR", 15, C_GOLD, 0, -1, 2)
-		var help := "• Kolu çevir. Aynı sembolden 3'ü yan yana, alt alta ya da çapraz gelirse o sınıftan robot çıkar.\n• TEKME ile bir sütunu kaydırıp hattı tamamla.\n• Robotu rafından sahaya sürükle. Sağ tık = hızlı yerleştir.\n• Bir robotu diğerinin üstüne bırak = ERİT: güçlenir, evrimleşir.\n• Robotlar savaşta enerji toplar ve YETENEK kullanır."
+		var help := "• Kolu çevir. Aynı sembolden 3'ü yan yana, alt alta ya da çapraz gelirse o sınıftan robot çıkar.\n• TEKME ile bir sütunu kaydırıp hattı tamamla.\n• Robotu rafından sahaya sürükle. Sağ tık = hızlı yerleştir.\n• Bir robotu diğerinin üstüne bırak = EM: seviye atlar, Sv.3'te terfi eder.\n• Robotlar savaşta enerji toplar ve YETENEK kullanır."
 		wraptext(Vector2(24, 542), help, 372, 13, C_TEXT)
 		return
 	var s: Dictionary = calc(r) if state != "battle" or r.loc != "field" else r.s
@@ -396,11 +396,10 @@ func draw_info() -> void:
 	draw_rect(Rect2(pbox.position, Vector2(80, 40)), c.color.darkened(0.55))
 	draw_rect(pbox, rar_color(r.rar), false, 2.0)
 	spr_feet(rtex(r, int(t * 5.0) % 4), Vector2(60, 584), Vector2(2, 2))
-	if r.star > 1:
-		stars(Vector2(60, 512), r.star, 1.3)
+	lvl_badge(Vector2(60, 512), r)
 	txt(Vector2(110, 524), rname(r), 18, C_TEXT, 0, -1, 2)
 	var nm_w := font_body.get_string_size(rname(r), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-	txt(Vector2(118 + nm_w, 524), "(%s)" % c.name if r.branch >= 0 else "", 12, C_DIM)
+	txt(Vector2(118 + nm_w, 524), "(%s)" % c.name if r.branch >= 0 and r.branch != HYBRID else "", 12, C_DIM)
 	txt(Vector2(110, 542), RAR[r.rar][0], 13, rar_color(r.rar), 0, -1, 2)
 	txt(Vector2(170, 542), BRANDS[r.brand][0], 13, BRANDS[r.brand][1], 0, -1, 2)
 	txt(Vector2(300, 542), "Satış: %d" % sell_value(r), 12, C_DIM)
@@ -408,13 +407,13 @@ func draw_info() -> void:
 	if r.cls == 5:
 		st = "CAN %d   ONARIM %d   HIZ %.2f/sn   MENZİL %d" % [s.hp, s.heal, s.aspd, s.range]
 	txt(Vector2(110, 560), st, 12, C_TEXT)
-	var need := ""
+	var need := "Emme Sv.%d/%d" % [lvl(r), LV_MAX]
 	if r.star == 1:
-		need = "Parça %d / %d → 2★ evrim" % [r.xp, T2[r.rar]]
+		need += " · Terfi: Sv.%d" % PROMO1_LV
 	elif r.star == 2:
-		need = "Parça %d / %d → 3★ evrim" % [r.xp, T3[r.rar]]
+		need += " · Son form: Sv.%d" % PROMO2_LV
 	else:
-		need = "Parça %d · son form" % r.xp
+		need += " · son form"
 	txt(Vector2(110, 578), need, 12, C_GOLD)
 	if r.dmg_total > 0.0:
 		txt(Vector2(300, 578), "Hasar: %d" % r.dmg_total, 12, Color("#ff9a3c"))
@@ -436,6 +435,18 @@ func draw_info() -> void:
 		ms += ", ".join(parts)
 	y += wraptext(Vector2(22, y), ms, 380, 12, Color("#9fd0ff"), 1) + 2
 	var d: String = c.desc
-	if r.branch >= 0:
+	var dcol := C_DIM
+	if r.branch == HYBRID:
+		d = "AŞI: " + INFUSE[r.inf][2 if r.star >= 3 else 1]
+		dcol = CLS[r.inf].color.lightened(0.3)
+	elif r.branch >= 0:
 		d = BRANCH[r.cls][r.branch][2]
-	wraptext(Vector2(22, y), d, 380, 12, C_DIM, 1)
+	elif hybrid_of(r) >= 0:
+		# terfi öncesi: ne emdiğin hangi hibriti açacağını belirler
+		var parts2: Array = []
+		for k in r.absorbed:
+			if int(k) != r.cls:
+				parts2.append("%s×%d" % [CLS[int(k)].name, r.absorbed[k]])
+		d = "Emilenler: %s → hibrit adayı: %s" % [", ".join(parts2), hybrid_name(r.cls, hybrid_of(r), false)]
+		dcol = CLS[hybrid_of(r)].color.lightened(0.3)
+	wraptext(Vector2(22, y), d, 380, 12, dcol, 2)

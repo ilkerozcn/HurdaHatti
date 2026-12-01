@@ -57,7 +57,7 @@ func spawn_enemy(entry: Dictionary, at = null, jitter := true) -> void:
 	if sector == 1:
 		hm *= 1.1
 	var hp: float = d.hp * dang if boss else d.hp * hm
-	var dmg: float = d.dmg * (1.0 + 0.11 * (wave - 1)) * (1.0 + 0.1 * danger) * ARMY_DMG
+	var dmg: float = d.dmg * (1.0 + 0.11 * (wave - 1)) * (1.0 + 0.1 * danger) * (1.0 if boss else ARMY_DMG)
 	var reward: int = d.reward
 	var spd: float = d.spd * rng.randf_range(0.9, 1.1)
 	if sector == 2:
@@ -177,7 +177,7 @@ func upd_arc(s_: Dictionary, dt: float) -> void:
 			add_chunk(s_.b, Color("#6a5040") if i % 2 == 0 else Color("#ffb03a"), 2.5)
 		for e in enemies:
 			if not e.dead and e.pos.distance_to(s_.b) <= s_.aoe + e.rad * 0.5:
-				hit_enemy(e, src, s_.mult * (1.0 + (src.s.boss_bonus if e.boss else 0.0)), false)
+				hit_enemy(e, src, s_.mult, false)  # boss bonusu artık hit_enemy içinde
 		if s_.burn:
 			zones.append({"p": s_.b, "r": s_.aoe, "t": 3.0, "t0": 3.0, "dps": src.s.atk * 0.45, "side": "enemy", "src": src, "col": Color("#ff7a1a")})
 		if s_.has("napalm"):
@@ -213,7 +213,7 @@ func spawn_turret(r: Dictionary) -> void:
 
 func spawn_drone(r: Dictionary, temp: bool, life: float) -> void:
 	minions.append({"kind": "drone", "owner": r, "p": r.pos + Vector2(rng.randf_range(-10, 10), -26), "cd": rng.randf() * 0.5, "tgt": null,
-		"phase": rng.randf() * TAU, "temp": temp, "life": life, "dead": false, "big": r.branch == 1 and not temp, "born": t, "ang": 0.0, "boost_t": 0.0})
+		"phase": rng.randf() * TAU, "temp": temp, "life": life, "dead": false, "big": r.cls == 8 and r.branch == 1 and not temp, "born": t, "ang": 0.0, "boost_t": 0.0})
 
 
 func nearest_enemy(p: Vector2, maxd: float, except = null):
@@ -253,7 +253,16 @@ func hit_enemy(e: Dictionary, r: Dictionary, mult: float, proc: bool) -> void:
 		dmg *= s.critm
 	if s.exec > 1.0 and e.hp < e.maxhp * 0.35:
 		dmg *= s.exec
+	if e.boss:
+		dmg *= 1.0 + s.boss_bonus
+	var ep: Vector2 = e.pos
 	deal(e, dmg, crit, r)
+	if proc and s.splash > 0.0:
+		# hibrit "Biçen": vuruş çevreye sıçrar
+		fx.append({"k": "ring", "p": ep, "r": 50.0, "t": 0.18, "t0": 0.18, "col": CLS[2].color})
+		for o in enemies:
+			if o != e and not o.dead and o.pos.distance_to(ep) <= 50.0:
+				deal(o, dmg * s.splash, false, r, true)
 	if s.slow > 0.0:
 		e.slow = maxf(e.slow, s.slow)
 		e.slow_t = 1.5

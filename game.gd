@@ -67,6 +67,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
+		if a == "--skilltest":
+			skill_test()
+			state = "menu"
+			get_tree().quit()
+			return
 		if a.begins_with("--roster="):
 			sel_roster = []
 			for v in a.substr(9).split(","):

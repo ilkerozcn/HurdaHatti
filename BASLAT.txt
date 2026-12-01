@@ -1,4 +1,4 @@
-HURDA HATTI — slot makineli robot savunma roguelite'ı
+HURDA HATTI — slot makineli robot arena roguelite'ı
 
 ÇALIŞTIRMA
 1. Godot 4.7 ile project.godot dosyasını aç (Import) ve F5'e bas.
@@ -7,8 +7,13 @@ HURDA HATTI — slot makineli robot savunma roguelite'ı
 TEMEL OYUN
 - Kolu çek (ya da ÇEVİR): 3x3 makinede 8 hat var. Aynı 3 sembol = o sınıftan robot.
 - TEKME: bir sütunu aşağı kaydır. TOPLA: robotlar makineden rafa uçar.
-- Raftan sahaya sürükle (sağ tık = hızlı yerleştir). Robotu robotun üstüne bırak = ERİT.
-- EVRİM: 2★ dal seçimi (yeni görünüş + yeni yetenek), 3★ son form (daha güçlü yetenek, altın hatlı tasarım).
+- Raftan sahaya sürükle (sağ tık = hızlı yerleştir). Robotu robotun üstüne bırak = EM.
+- ARENA: savaş başlayınca düşman ordusu sağ yarıya iner, iki ordu çarpışır. Robotların
+  hepsi düşerse reaktör hasar alır (en fazla %45), koşu sürer. Reaktör 0 = koşu biter.
+  45 sn sonra AŞIRI ISINMA (hasar her 10 sn'de ×1.5).
+- EMME SEVİYESİ: Sv.1-10, her seviye +%6 güç. Sv.3'te TERFİ: 2 dal ya da HİBRİT
+  (en çok emdiğin yabancı sınıftan aşı, ör. Tesla emen Kalkan → Şoklu Kalkan).
+  Sv.7'de son form (daha güçlü yetenek, ikinci özellik).
 - YETENEK: enerji barı dolunca otomatik kullanılır. 18 farklı yetenek.
 - 6 sınıf, 5 nadirlik, 3 marka sinerjisi, 18 çip.
 
@@ -47,3 +52,9 @@ KOD YAPISI
 CANLI ÖNİZLEME
 - python araclar/canli.py  → oyunu ayrı pencerede açar, .gd/.tscn/shader/görsel
   dosyaları değişince oyunu kapatıp yeniden açar. Durdurmak: Ctrl+C.
+
+TESTLER
+- python araclar/toplu_test.py 18   → autotest botunu 18 kez çalıştırıp kazanma oranı,
+  kayıp savaş sayısı ve dalga başına savaş süresini özetler.
+- Godot --headless --path . -- --skilltest → 9 sınıf × tüm terfi yolları (hibritler dahil)
+  × kademe; her kombinasyonu gerçek savaşta yetenek kullandırarak dener.

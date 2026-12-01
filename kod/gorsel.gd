@@ -143,15 +143,22 @@ func tier_of(r: Dictionary) -> int:
 	return 1 if r.star < 3 else 2
 
 
+func rkey(r: Dictionary, f: int) -> String:
+	# hibrit (branch 2) için çizilmiş ayrı sprite yok: temel gövde kullanılır, üstüne aşı rengi parlar
+	if r.branch == HYBRID:
+		return vkey(r.cls, -1, 0, f)
+	return vkey(r.cls, r.branch, tier_of(r), f)
+
+
 func rtex(r: Dictionary, f := 0) -> Texture2D:
-	return tex_var[vkey(r.cls, r.branch, tier_of(r), f)]
+	return tex_var[rkey(r, f)]
 
 
 func rtex_w(r: Dictionary, f := 0) -> Texture2D:
-	var k := vkey(r.cls, r.branch, tier_of(r), f)
+	var k := rkey(r, f)
 	if tex_var_w.has(k):
 		return tex_var_w[k]
-	return tex_var_w[vkey(r.cls, r.branch, tier_of(r), 0)]
+	return tex_var_w[rkey(r, 0)]
 
 
 func build_textures() -> void:

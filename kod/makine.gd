@@ -22,7 +22,7 @@ func spin_block() -> String:
 	if spins_used >= spins_total():
 		return "Bu dalganın çevirme hakları bitti."
 	if bench_free() <= 0:
-		return "Raf dolu. Robot yerleştir, erit ya da sat."
+		return "Raf dolu. Robot yerleştir, emdir ya da sat."
 	if gold < spin_cost():
 		return "Yeterli hurdan yok."
 	return ""

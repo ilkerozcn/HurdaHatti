@@ -44,6 +44,8 @@ func _draw_glow() -> void:
 		var rp := robot_screen_pos(r) + o
 		if r.rar >= 3:
 			gl(rp + Vector2(0, 18), 38.0, Color(rar_color(r.rar), 0.3 + 0.1 * pulse))
+		if r.branch == HYBRID:
+			gl(rp + Vector2(0, -6), 34.0 if r.star < 3 else 46.0, Color(CLS[r.inf].color, 0.3 + 0.12 * pulse))
 		if r.cls == 3:
 			gl(rp + Vector2(15, -18), 16.0 + (10.0 if r.lunge > 0.0 and state == "battle" else 0.0), Color(0.5, 0.9, 1.0, 0.55))
 		if state == "battle" and (r.cast_t > 0.0 or r.skill_t > 0.0):
@@ -295,7 +297,7 @@ func draw_reactor() -> void:
 		spr(tex_reactor, REACTOR, 4.0, Color(1, 0.4, 0.4, 0.6))
 	var fr := clampf(reactor_hp / reactor_max, 0.0, 1.0)
 	draw_arc(REACTOR, 34, -PI * 0.5, -PI * 0.5 + TAU * fr, 32, Color(C_GREEN if fr > 0.35 else C_RED, 0.8), 3.0)
-	add_tip(Rect2(REACTOR - Vector2(32, 32), Vector2(64, 64)), "REAKTÖR %d/%d\nDüşmanların hedefi. Canı sıfırlanırsa koşu biter." % [reactor_hp, reactor_max])
+	add_tip(Rect2(REACTOR - Vector2(32, 32), Vector2(64, 64)), "REAKTÖR %d/%d\nSenin canın. Savaş kaybedilirse kalan düşmanlar kadar hasar alır. Sıfırlanırsa koşu biter." % [reactor_hp, reactor_max])
 
 
 func draw_preview() -> void:
@@ -343,6 +345,26 @@ func robot_frame(r: Dictionary, battle: bool) -> int:
 	return idle
 
 
+func lvl_badge(p: Vector2, r: Dictionary, alpha := 1.0) -> void:
+	# emme seviyesi rozeti; terfi edenler altın, hibritler aşı renginde kenarlı
+	var lv := lvl(r)
+	if lv <= 1 and r.star <= 1:
+		return
+	var s := "Sv.%d" % lv
+	var w := 30.0 if lv < 10 else 36.0
+	var rr := Rect2(p - Vector2(w * 0.5, 7), Vector2(w, 13))
+	var edge := C_EDGE
+	var col := C_TEXT
+	if r.star >= 2:
+		edge = C_GOLD
+		col = C_GOLD
+	if r.branch == HYBRID:
+		edge = CLS[r.inf].color
+	draw_rect(rr, Color(0.05, 0.06, 0.09, 0.85 * alpha))
+	draw_rect(rr, Color(edge, alpha), false, 2.0 if r.star >= 3 else 1.0)
+	txt(Vector2(rr.position.x, rr.end.y - 2), s, 11, Color(col, alpha), 1, w)
+
+
 func draw_robot(r: Dictionary, p: Vector2, sc: float, alpha: float, battle: bool) -> void:
 	var age: float = t - r.born
 	if age < 0.0:
@@ -371,6 +393,10 @@ func draw_robot(r: Dictionary, p: Vector2, sc: float, alpha: float, battle: bool
 	var tint := Color(0.65, 0.85, 1.35, a2) if battle and r.frozen_t > 0.0 else Color(1, 1, 1, a2)
 	ellipse(feet + Vector2(0, -2), 17, 5, Color(0, 0, 0, 0.4 * alpha))
 	ellipse(feet + Vector2(0, -2), 19, 6, Color(rar_color(r.rar), 0.85 * alpha), false, 2.0)
+	if r.branch == HYBRID:
+		# hibrit: emilen sınıfın renginde nabız gibi atan aşı halkası
+		var hc: Color = CLS[r.inf].color
+		ellipse(feet + Vector2(0, -2), 22, 8, Color(hc, (0.55 + 0.3 * sin(t * 4.0)) * alpha), false, 2.0 if r.star < 3 else 3.0)
 	if selected == r:
 		ellipse(feet + Vector2(0, -2), 23, 8, Color(1, 1, 1, 0.6 + 0.3 * sin(t * 6.0)), false, 2.0)
 	if rot != 0.0 and r.skill_t > 0.0:
@@ -386,8 +412,7 @@ func draw_robot(r: Dictionary, p: Vector2, sc: float, alpha: float, battle: bool
 		spr_feet(rtex_w(r, 14 if r.evo_t <= 0.0 else 0), feet, Vector2(sx, sy), rot, Color(1, 1, 1, wa))
 	draw_rect(Rect2(p + Vector2(-24, 14), Vector2(6, 6)), Color(0, 0, 0, alpha))
 	draw_rect(Rect2(p + Vector2(-23, 15), Vector2(4, 4)), Color(BRANDS[r.brand][1], alpha))
-	if r.star > 1:
-		stars(p + Vector2(0, -32 if r.star < 3 else -38), r.star, 1.6)
+	lvl_badge(p + Vector2(0, -56 if battle else (-36 if r.star < 3 else -40)), r, alpha)
 	if battle:
 		var hpw := 32.0
 		var frac: float = clampf(r.hp / r.s.hp, 0.0, 1.0)

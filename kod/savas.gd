@@ -138,8 +138,9 @@ func upd_minions(dt: float) -> void:
 					continue
 			m.cd -= dt
 			var tg = m.tgt
-			if tg == null or tg.dead or tg.cloak or tg.pos.distance_to(o.pos) > o.s.range + 60.0:
-				tg = nearest_enemy(o.pos, o.s.range)
+			var drange: float = maxf(o.s.range, 220.0)  # yakın dövüşçü hibritlerin dronları da uzağa uçabilsin
+			if tg == null or tg.dead or tg.cloak or tg.pos.distance_to(o.pos) > drange + 60.0:
+				tg = nearest_enemy(o.pos, drange)
 				m.tgt = tg
 			var dest: Vector2
 			if tg != null:
@@ -192,6 +193,13 @@ func upd_robot(r: Dictionary, dt: float) -> void:
 	var home := cell_center(r.cell)
 	var mvf := 0.85 if sector == 2 else 1.0
 	r.moving = false
+	# taret kurma / dron yönetme: Mühendis, Dron Ustası ve bu aşıları alan hibritler
+	if r.cls == 7 or s.builds:
+		upd_builder(r, dt)
+	if r.cls == 8 or s.summons:
+		upd_summoner(r)
+		if r.cls == 8:
+			return
 	if r.cls == 5:
 		if r.cd <= 0.0:
 			var hurt: Array = []
@@ -219,11 +227,6 @@ func upd_robot(r: Dictionary, dt: float) -> void:
 				if e != null:
 					fire(r, e)
 					r.cd = 1.0 / aspd
-		return
-	if r.cls == 7:
-		upd_builder(r, dt)
-	elif r.cls == 8:
-		upd_summoner(r)
 		return
 	if CLS[r.cls].kind == "ranged":
 		if r.cd < 0.16 and r.cd > 0.0:

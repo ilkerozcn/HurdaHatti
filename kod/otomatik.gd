@@ -45,16 +45,23 @@ func shot_driver() -> void:
 			for r in robots:
 				r.born = -10.0
 			var big = robots[0]
-			big.xp = 5
+			big.xp = 4
 			big.star = 2
-			big.branch = 0
+			big.branch = HYBRID
+			big.inf = 3
+			big.absorbed = {3: 3, big.cls: 1}
 			big.mods = {2: 2, 4: 1}
 			selected = big
 			var k := 0
 			for r in robots:
 				if r != big and r.loc == "field":
-					r.branch = k % 2
 					r.star = 3 if k % 3 != 1 else 2
+					r.xp = 6 if r.star == 3 else 3
+					if k % 3 == 2:
+						r.branch = HYBRID
+						r.inf = (r.cls + 4) % 9
+					else:
+						r.branch = k % 2
 					k += 1
 			items_owned["mines"] = 1
 			shot_wait = 40
@@ -81,6 +88,7 @@ func shot_driver() -> void:
 		10:
 			modal = "branch"
 			modal_data = robots[1]
+			robots[1].absorbed = {(robots[1].cls + 3) % 9: 2}
 			shot_wait = 10
 		11:
 			modal = ""
@@ -95,6 +103,59 @@ func shot_driver() -> void:
 		_:
 			get_tree().quit()
 	shot_step += 1
+
+
+# ================================================================ SKILLTEST
+func skill_test() -> void:
+	# Her sınıf × her terfi yolu (temel, 2 dal, 8 hibrit) × kademe: 9. dalgaya karşı 8 sn savaş,
+	# yetenek 2 sn'de bir zorla tetiklenir. Hata olursa Godot konsola SCRIPT ERROR basar.
+	muted = true
+	var paths: Array = [[-1, -1, 1]]
+	for br in [0, 1]:
+		for st in [2, 3]:
+			paths.append([br, -1, st])
+	for inf in CLS.size():
+		for st in [2, 3]:
+			paths.append([HYBRID, inf, st])
+	var n := 0
+	var casts := 0
+	for c in CLS.size():
+		for p in paths:
+			if p[0] == HYBRID and p[1] == c:
+				continue
+			new_run()
+			robots.clear()
+			wave = 9
+			var r := new_robot(c, 2)
+			r.branch = p[0]
+			r.inf = p[1]
+			r.star = p[2]
+			r.xp = 6 if r.star == 3 else (2 if r.star == 2 else 0)
+			r.loc = "field"
+			r.cell = Vector2i(2, 3)
+			robots.append(r)
+			var tank := new_robot(0, 3)
+			tank.loc = "field"
+			tank.cell = Vector2i(3, 2)
+			robots.append(tank)
+			preview = build_wave(wave)
+			start_wave()
+			var cast_here := 0
+			for step in 240:
+				if step % 60 == 30 and r.alive:
+					r.energy = 100.0
+					r.skill_t = 0.0
+				var before: float = r.energy
+				sim(1.0 / 30.0)
+				upd_fx(1.0 / 30.0)
+				if before >= 100.0 and r.energy < 100.0:
+					cast_here += 1
+				if state != "battle":
+					break
+			casts += cast_here
+			n += 1
+			print("OK %-28s yetenek=%-10s kullanım=%d" % [rname(r), skill_of(r), cast_here])
+	print("SKILLTEST BİTTİ: %d kombinasyon, %d yetenek kullanımı" % [n, casts])
 
 
 # ================================================================ AUTOTEST
@@ -112,7 +173,10 @@ func auto_step() -> void:
 		take_chip(pick)
 		return
 	if modal == "branch":
-		pick_branch(rng.randi_range(0, 1))
+		var opts: Array = [0, 1]
+		if hybrid_of(modal_data) >= 0:
+			opts.append(HYBRID)
+		pick_branch(opts[rng.randi_range(0, opts.size() - 1)])
 		return
 	if modal == "event":
 		var opts: Array = modal_data.opts

@@ -1,7 +1,7 @@
 extends "res://kod/gorsel.gd"
 # =====================================================================
 #  HURDA HATTI — ROBOTLAR
-#  Robot oluşturma, istatistik hesabı, eritme, evrim, yerleştirme.
+#  Robot oluşturma, istatistik hesabı, emme, terfi (hibrit dahil), yerleştirme.
 # =====================================================================
 
 # ================================================================ ROBOTS
@@ -14,14 +14,37 @@ func new_robot(cls: int, rar: int) -> Dictionary:
 		"flash": 0.0, "tgt": null, "aura": 1.0, "lunge": 0.0, "s": {}, "born": t, "dmg_total": 0.0, "moving": false,
 		"energy": 0.0, "skill_t": 0.0, "skill_act": "", "skill_tick": 0.0, "cast_t": 0.0, "od_t": 0.0, "od_amt": 0.0,
 		"inv_t": 0.0, "loot_t": 0.0, "refl_t": 0.0, "evo_t": 0.0, "atk_t": 0.0, "aim": false, "jam": false, "frozen_t": 0.0, "build_cd": 1.5,
+		"absorbed": {}, "inf": -1,
 	}
 	next_id += 1
 	return r
 
 
+func lvl(r: Dictionary) -> int:
+	# emme seviyesi
+	return mini(LV_MAX, 1 + int(r.xp))
+
+
+func hybrid_of(r: Dictionary) -> int:
+	# en çok emilen yabancı sınıf (yoksa -1); eşitlikte ilk emilen
+	var best := -1
+	var bv := 0
+	for k in r.absorbed:
+		if int(k) != r.cls and int(r.absorbed[k]) > bv:
+			bv = int(r.absorbed[k])
+			best = int(k)
+	return best
+
+
+func hybrid_name(cls: int, inf: int, final: bool) -> String:
+	return "%s %s%s" % [INFUSE[inf][0], CLS[cls].name, " Mk-II" if final else ""]
+
+
 func rname(r: Dictionary) -> String:
 	if r.branch < 0:
 		return CLS[r.cls].name
+	if r.branch == HYBRID:
+		return hybrid_name(r.cls, r.inf, r.star >= 3)
 	return BRANCH[r.cls][r.branch][1 if r.star >= 3 else 0]
 
 
@@ -131,7 +154,7 @@ func chip_count(id: String) -> int:
 
 func calc(r: Dictionary) -> Dictionary:
 	var c: Dictionary = CLS[r.cls]
-	var m: float = RAR[r.rar][2] * STAR_MULT[r.star] * (1.0 + 0.05 * r.xp)
+	var m: float = RAR[r.rar][2] * STAR_MULT[r.star] * (1.0 + LV_STEP * (lvl(r) - 1))
 	var s := {
 		"hp": c.hp * m, "atk": c.atk * m, "aspd": c.aspd, "range": c.range,
 		"armor": 0.0, "crit": 0.05, "critm": 2.0, "ls": 0.0, "regen": 0.0,
@@ -141,6 +164,7 @@ func calc(r: Dictionary) -> Dictionary:
 		"leash": c.leash, "move": c.move,
 		"aoe": 50.0 if r.cls == 6 else 0.0, "summon": 1.0, "turrets": 2, "drones": 2, "mine_mode": false,
 		"mine_cd": 4.0, "burn": false, "boss_bonus": 0.0,
+		"splash": 0.0, "builds": false, "summons": false,
 	}
 	if r.cls == 0:
 		s.taunt = 110.0
@@ -206,6 +230,36 @@ func calc(r: Dictionary) -> Dictionary:
 				s.drones = 1
 				s.summon *= (5.0 if s3 else 3.0)
 				s.crit += 0.2
+	if r.branch == HYBRID and r.inf >= 0:
+		match r.inf:
+			0:
+				s.armor += (0.3 if s3 else 0.2)
+				s.hp *= (1.4 if s3 else 1.25)
+				s.taunt = maxf(s.taunt, 110.0)
+			1:
+				s.crit += (0.3 if s3 else 0.2)
+				s.critm += 0.5
+			2:
+				s.splash = (0.7 if s3 else 0.4)
+			3:
+				s.zap = maxf(s.zap, 0.45 if s3 else 0.3)
+			4:
+				s.aspd *= (1.4 if s3 else 1.25)
+				s.dodge += (0.2 if s3 else 0.1)
+			5:
+				s.ls += (0.25 if s3 else 0.15)
+				s.regen += (0.015 if s3 else 0.01)
+			6:
+				s.atk *= (1.35 if s3 else 1.2)
+				s.boss_bonus += 0.4
+			7:
+				s.builds = true
+				s.turrets = (2 if s3 else 1)
+				s.summon *= (1.3 if s3 else 1.0)
+			8:
+				s.summons = true
+				s.drones = (2 if s3 else 1)
+				s.summon *= (0.9 if s3 else 0.7)
 	for tr in [r.trait, r.trait2]:
 		match tr:
 			0:
@@ -319,7 +373,10 @@ func melt_gain(a: Dictionary) -> int:
 
 func melt_preview(a: Dictionary, b: Dictionary) -> String:
 	var g := melt_gain(a)
-	var s := "ERİT: %s → %s\n+%d parça" % [rname(a), rname(b), g]
+	var nl := mini(LV_MAX, 1 + int(b.xp) + g)
+	var s := "EM: %s → %s\nSv.%d → Sv.%d" % [rname(a), rname(b), lvl(b), nl]
+	if lvl(b) >= LV_MAX:
+		s = "EM: %s → %s\nSv.%d (en yüksek)" % [rname(a), rname(b), LV_MAX]
 	var m: int = a.cls
 	if b.mods.has(m):
 		if b.mods[m] < 5:
@@ -330,17 +387,23 @@ func melt_preview(a: Dictionary, b: Dictionary) -> String:
 		s += ", yeni modül: %s I" % MODS[m][0]
 	else:
 		s += " (modül yuvası dolu)"
-	var nx: int = b.xp + g
-	if b.star == 1 and nx >= T2[b.rar]:
-		s += "\n2 YILDIZA YÜKSELİR, dal seçeceksin!"
-	elif b.star == 2 and b.branch >= 0 and nx >= T3[b.rar]:
-		s += "\n3 YILDIZA YÜKSELİR!"
+	if b.star == 1 and nl >= PROMO1_LV:
+		s += "\nTERFİ! Yol seçeceksin."
+		if a.cls != b.cls or hybrid_of(b) >= 0:
+			var ab: Dictionary = b.absorbed.duplicate()
+			ab[a.cls] = int(ab.get(a.cls, 0)) + g
+			var hy := hybrid_of({"cls": b.cls, "absorbed": ab})
+			if hy >= 0:
+				s += " Hibrit: %s" % hybrid_name(b.cls, hy, false)
+	elif b.star == 2 and b.branch >= 0 and nl >= PROMO2_LV:
+		s += "\nSON FORMA YÜKSELİR!"
 	return s
 
 
 func melt(a: Dictionary, b: Dictionary) -> void:
 	var g := melt_gain(a)
 	b.xp += g
+	b.absorbed[a.cls] = int(b.absorbed.get(a.cls, 0)) + g
 	var m: int = a.cls
 	if b.mods.has(m):
 		b.mods[m] = mini(5, b.mods[m] + 1)
@@ -354,7 +417,7 @@ func melt(a: Dictionary, b: Dictionary) -> void:
 	add_ring(p, CLS[a.cls].color, 46.0)
 	for i in 12:
 		add_part(p, CLS[a.cls].color, 140.0)
-	add_text(p + Vector2(0, -30), "+%d parça" % g, C_GOLD, 16)
+	add_text(p + Vector2(0, -30), "Sv.%d" % lvl(b), C_GOLD, 16)
 	sfx("melt")
 	if tut_step == 4:
 		tut_step = 5
@@ -362,13 +425,13 @@ func melt(a: Dictionary, b: Dictionary) -> void:
 
 
 func check_star(b: Dictionary) -> void:
-	if b.star == 1 and b.xp >= T2[b.rar]:
+	if b.star == 1 and lvl(b) >= PROMO1_LV:
 		b.star = 2
 		sfx("level")
 		modal = "branch"
 		modal_data = b
 		return
-	if b.star == 2 and b.branch >= 0 and b.xp >= T3[b.rar]:
+	if b.star == 2 and b.branch >= 0 and lvl(b) >= PROMO2_LV:
 		b.star = 3
 		evolve_fx(b)
 		if b.trait2 < 0:
@@ -377,7 +440,7 @@ func check_star(b: Dictionary) -> void:
 				tr = rng.randi_range(0, TRAITS.size() - 1)
 			b.trait2 = tr
 		sfx("level")
-		show_banner("%s 3 YILDIZ OLDU! Yeni özellik: %s" % [rname(b), TRAITS[b.trait2][0]], C_GOLD)
+		show_banner("SON FORM: %s!  Yeni özellik: %s" % [rname(b), TRAITS[b.trait2][0]], C_GOLD)
 		add_ring(robot_screen_pos(b), C_GOLD, 60.0)
 
 
@@ -398,9 +461,13 @@ func pick_branch(i: int) -> void:
 	modal_data = null
 	if b == null:
 		return
+	if i == HYBRID:
+		b.inf = hybrid_of(b)
+		if b.inf < 0:
+			i = 0
 	b.branch = i
 	evolve_fx(b)
-	show_banner("EVRİM: %s → %s  ·  Yeni yetenek: %s" % [CLS[b.cls].name, rname(b), SKILLS[skill_of(b)][0]], C_GOLD)
+	show_banner("TERFİ: %s → %s  ·  Yetenek: %s" % [CLS[b.cls].name, rname(b), SKILLS[skill_of(b)][0]], C_GOLD)
 	check_star(b)
 
 
@@ -422,7 +489,7 @@ func sell(r: Dictionary) -> void:
 
 func deploy(r: Dictionary, c: Vector2i) -> bool:
 	if r.loc != "field" and field_count() >= field_limit:
-		show_banner("Saha dolu (%d/%d). Önce bir robotu rafa al ya da erit." % [field_count(), field_limit], C_RED)
+		show_banner("Saha dolu (%d/%d). Önce bir robotu rafa al ya da başka robota emdir." % [field_count(), field_limit], C_RED)
 		sfx("bad")
 		return false
 	r.loc = "field"
@@ -466,7 +533,10 @@ func drop(r: Dictionary, p: Vector2) -> void:
 
 # ================================================================ YETENEKLER
 func skill_of(r: Dictionary) -> String:
-	return SKILL_MAP[r.cls][0 if r.branch < 0 else r.branch + 1]
+	# hibrit: sınıfın temel yeteneği (gücü terfi kademesiyle artar)
+	if r.branch < 0 or r.branch == HYBRID:
+		return SKILL_MAP[r.cls][0]
+	return SKILL_MAP[r.cls][r.branch + 1]
 
 
 func add_energy(r: Dictionary, x: float) -> void:

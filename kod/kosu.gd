@@ -274,12 +274,18 @@ func wave_lost() -> void:
 	queue.clear()
 	if autotest:
 		print("W%02d KAYIP | reaktör -%d → %d/%d | hurda %d" % [wave, lost, reactor_hp, reactor_max, gold])
-	if reactor_hp <= 0.0 or wave >= MAX_WAVE:
-		reactor_hp = maxf(0.0, reactor_hp)
+	if reactor_hp <= 0.0:
+		reactor_hp = 0.0
 		end_run(false)
 		return
 	var inc := int((25 + 4 * wave) * 0.5)
 	gold += inc
+	if wave >= MAX_WAVE:
+		# son dalga: reaktör dayandıkça boss savaşı tekrar denenir
+		begin_prep()
+		show_banner("SON SAVAŞ KAYBEDİLDİ  Reaktör -%d  ·  +%d hurda  ·  Güçlen ve tekrar dene!" % [lost, inc], C_RED)
+		sfx("lose")
+		return
 	next_wave("SAVAŞ KAYBEDİLDİ  Reaktör -%d  ·  +%d hurda" % [lost, inc], C_RED, "lose")
 
 

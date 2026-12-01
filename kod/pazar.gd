@@ -179,7 +179,7 @@ func do_event(act: String) -> void:
 			if best != null:
 				best.xp += 3
 				selected = best
-				show_banner("%s +3 parça kazandı!" % rname(best), C_GOLD)
+				show_banner("%s +3 emme seviyesi kazandı!" % rname(best), C_GOLD)
 				check_star(best)
 		"eng_heal":
 			reactor_hp = reactor_max

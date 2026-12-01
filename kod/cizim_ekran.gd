@@ -122,36 +122,60 @@ func draw_chip_modal() -> void:
 
 func draw_branch_modal() -> void:
 	var b = modal_data
-	txt(Vector2(0, 120), "EVRİM ZAMANI!", 38, C_GOLD, 1, 1280, 6)
-	txt(Vector2(0, 152), "%s 2 yıldıza ulaştı. Bir dal seç: görünüşü, pasifi ve yeteneği değişecek." % CLS[b.cls].name, 16, C_DIM, 1, 1280, 2)
-	for i in 2:
-		var br: Array = BRANCH[b.cls][i]
-		var r := Rect2(640 - 340 - 12 + i * 364, 176, 340, 430)
-		card(r, C_GOLD)
-		var pv := Rect2(r.position.x + 18, r.position.y + 18, 180, 140)
+	var hy := hybrid_of(b)
+	var opts: Array = [0, 1]
+	if hy >= 0:
+		opts.append(HYBRID)
+	txt(Vector2(0, 120), "TERFİ ZAMANI!", 38, C_GOLD, 1, 1280, 6)
+	var sub := "%s Sv.%d oldu. Bir yol seç: pasifi ve yeteneği değişecek." % [CLS[b.cls].name, lvl(b)]
+	if hy >= 0:
+		sub += "  Emdiğin %s parçaları hibrit yolu açtı!" % CLS[hy].name
+	txt(Vector2(0, 152), sub, 16, C_DIM, 1, 1280, 2)
+	var n := opts.size()
+	var cw := 340.0 if n == 2 else 300.0
+	var gap := 24.0 if n == 2 else 16.0
+	var x0 := 640.0 - (cw * n + gap * (n - 1)) * 0.5
+	var cyc := fmod(t, 3.0)
+	var fr := int(t * 5.0) % 4
+	if cyc > 1.6 and cyc < 2.0:
+		fr = 8 + int((cyc - 1.6) / 0.1)
+	elif cyc > 2.4:
+		fr = 12 + int(t * 12.0) % 2
+	for k in n:
+		var i: int = opts[k]
+		var hyb := i == HYBRID
+		var accent: Color = CLS[hy].color if hyb else C_GOLD
+		var r := Rect2(x0 + k * (cw + gap), 176, cw, 430)
+		card(r, accent)
+		var pw := cw - 160.0
+		var pv := Rect2(r.position.x + 16, r.position.y + 18, pw, 140)
 		draw_rect(pv, CLS[b.cls].color.darkened(0.68))
 		draw_rect(Rect2(pv.position, Vector2(pv.size.x, 70)), CLS[b.cls].color.darkened(0.58))
 		draw_rect(pv, Color.BLACK, false, 2.0)
-		var cyc := fmod(t, 3.0)
-		var fr := int(t * 5.0) % 4
-		if cyc > 1.6 and cyc < 2.0:
-			fr = 8 + int((cyc - 1.6) / 0.1)
-		elif cyc > 2.4:
-			fr = 12 + int(t * 12.0) % 2
-		ellipse(pv.position + Vector2(90, 130), 40, 8, Color(0, 0, 0, 0.4))
-		spr_feet(tex_var[vkey(b.cls, i, 1, fr)], pv.position + Vector2(90, 132), Vector2(3, 3))
-		var pv2 := Rect2(r.position.x + 210, r.position.y + 38, 112, 120)
+		var feet := pv.position + Vector2(pw * 0.5, 132)
+		ellipse(feet + Vector2(0, -2), 40, 8, Color(0, 0, 0, 0.4))
+		if hyb:
+			ellipse(feet + Vector2(0, -2), 46, 11, Color(accent, 0.6 + 0.3 * sin(t * 4.0)), false, 3.0)
+		spr_feet(tex_var[vkey(b.cls, -1 if hyb else i, 0 if hyb else 1, fr)], feet, Vector2(3, 3))
+		var pv2 := Rect2(r.position.x + pw + 28, r.position.y + 38, cw - pw - 44, 120)
 		draw_rect(pv2, Color(0, 0, 0, 0.3))
-		draw_rect(pv2, C_GOLD.darkened(0.4), false, 1.0)
-		txt(Vector2(pv2.position.x, pv2.position.y - 6), "3★ FORMU", 11, C_GOLD, 1, pv2.size.x)
-		spr_feet(tex_var[vkey(b.cls, i, 2, int(t * 5.0 + 2) % 4)], pv2.position + Vector2(56, 114), Vector2(2, 2))
-		txt(Vector2(r.position.x, r.position.y + 196), br[0], 26, C_TEXT, 1, r.size.x, 3)
-		txt(Vector2(r.position.x, r.position.y + 216), "3★'da: %s" % br[1], 13, C_GOLD, 1, r.size.x)
+		draw_rect(pv2, accent.darkened(0.4), false, 1.0)
+		txt(Vector2(pv2.position.x, pv2.position.y - 6), "SON FORM (Sv.%d)" % PROMO2_LV, 11, accent, 1, pv2.size.x)
+		var f2 := pv2.position + Vector2(pv2.size.x * 0.5, 114)
+		if hyb:
+			ellipse(f2 + Vector2(0, -2), 26, 7, Color(accent, 0.7), false, 2.0)
+		spr_feet(tex_var[vkey(b.cls, -1 if hyb else i, 0 if hyb else 2, int(t * 5.0 + 2) % 4)], f2, Vector2(2, 2))
+		var title: String = hybrid_name(b.cls, hy, false) if hyb else BRANCH[b.cls][i][0]
+		var fin: String = hybrid_name(b.cls, hy, true) if hyb else BRANCH[b.cls][i][1]
+		var pas: String = INFUSE[hy][1] if hyb else BRANCH[b.cls][i][2]
+		txt(Vector2(r.position.x, r.position.y + 196), title, 24 if hyb else 26, accent.lightened(0.3) if hyb else C_TEXT, 1, r.size.x, 3)
+		txt(Vector2(r.position.x, r.position.y + 216), "Son formda: %s" % fin, 13, accent, 1, r.size.x)
 		var yy := r.position.y + 240
-		yy += wraptext(Vector2(r.position.x + 20, yy), "PASİF: " + br[2], r.size.x - 40, 13, Color("#c9d3ea"), 3) + 6
-		var sk: String = SKILL_MAP[b.cls][i + 1]
+		yy += wraptext(Vector2(r.position.x + 20, yy), ("AŞI: " if hyb else "PASİF: ") + pas, r.size.x - 40, 13, Color("#c9d3ea"), 3) + 6
+		var sk: String = SKILL_MAP[b.cls][0 if hyb else i + 1]
 		wraptext(Vector2(r.position.x + 20, yy), "YETENEK · %s: %s" % [SKILLS[sk][0], SKILLS[sk][1]], r.size.x - 40, 13, Color("#7fe8ff"), 3)
-		button("branch:%d" % i, Rect2(r.position.x + 50, r.end.y - 50, r.size.x - 100, 36), "BU DALA EVRİMLEŞ", true, Color("#b8862a"), 15)
+		var bcol := accent.darkened(0.35) if hyb else Color("#b8862a")
+		button("branch:%d" % i, Rect2(r.position.x + 40, r.end.y - 50, r.size.x - 80, 36), "HİBRİTLEŞ" if hyb else "BU YOLU SEÇ", true, bcol, 15)
 
 
 func draw_pause() -> void:
@@ -245,8 +269,8 @@ func draw_help() -> void:
 • Her dalgada 6 çevirme hakkın var. Maliyet her seferinde artar: 10 → 15 → 20 → 25 → 30 → 35.
 • TEKME: Sonuç gelince bir sütunu bir aşağı kaydırabilirsin. Alttaki sembol düşer, tepeye yenisi gelir. Dalga başına 1 bedava, sonra 8 hurda. TOPLA'ya basınca robotlar rafa gelir.
 • Robotları raftan sahadaki ızgaraya sürükle. Sağ tık: hızlı yerleştir / rafa al. Saha limiti var.
-• ERİTME: Bir robotu diğerinin üstüne bırak. Alttaki robot parça kazanır ve eritilen robotun sınıf modülünü alır (aynı modül V'e kadar güçlenir). Modül yuvası nadirliğe bağlı: Paslı 1 … Plazma 5. Özellikler aktarılmaz.
-• EVRİM: Parça biriktikçe 2★ olur ve iki daldan birini seçersin: robotun görünüşü, pasifi ve YETENEĞİ değişir. 3★'da son formuna evrimleşir, yeteneği güçlenir, ikinci özellik kazanır.
+• EMME: Bir robotu diğerinin üstüne bırak. Alttaki robot onu emer: EMME SEVİYESİ artar (Sv.1-10, her seviye güç) ve emilen robotun sınıf modülünü alır (aynı modül V'e kadar güçlenir). Modül yuvası nadirliğe bağlı: Paslı 1 … Plazma 5.
+• TERFİ: Sv.3'te yol seçersin: sınıfın iki dalından biri, ya da başka sınıftan robot emdiysen en çok emdiğin sınıftan gelen HİBRİT (ör. Tesla emen Kalkan → Şoklu Kalkan). Sv.7'de son formuna yükselir, yeteneği güçlenir, ikinci özellik kazanır.
 • YETENEK: Robotlar saldırdıkça ve hasar aldıkça mavi enerji barı dolar; dolunca yeteneğini kendiliğinden kullanır.
 • MARKALAR: Sahada aynı markadan 2/4/6 robot olunca bonus açılır.
 • ÇİPLER: Belirli sayıda çevirmeden sonra 3 çipten birini seçersin.
@@ -256,7 +280,8 @@ func draw_help() -> void:
 • DALGA TEMALARI: Sürü, Hava Saldırısı, Zırhlı Konvoy, Sabotaj, Kuşatma. Bosslar canı yarıya inince öfkelenir.
 
 SAVAŞ
-• Robotlar kendi kendine savaşır. Düşmanlar sağdan gelip reaktöre saldırır. 5. ve 15. dalga BASKIN, 10. ve 20. dalga BOSS dalgası. 20 dalgayı geçersen kazanırsın.
+• ARENA: Savaş başlayınca düşman ordusu sahanın sağ yarısına iner, iki ordu kendi kendine çarpışır. Robotların hepsi düşerse savaşı kaybedersin: kalan düşmanların gücü kadar REAKTÖR hasar alır (en fazla %45), koşu devam eder. Reaktör sıfırlanırsa koşu biter. 45 saniyeden sonra AŞIRI ISINMA: tüm hasar artar.
+• 5. ve 15. dalga BASKIN, 10. ve 20. dalga BOSS dalgası. 20. dalgayı kazanırsan zafer.
 • Elit düşmanlar (8. dalgadan sonra) Hızlı, Zırhlı, Yenilenen ya da Kalkanlı olabilir. Kaynakçı düşmanları onarır, Bölünen ölünce ikiye ayrılır.
 • Koşu bitince ÇEKİRDEK kazanırsın. Atölye'de kalıcı geliştirmeler alırsın. Yeni sektörler ve tehlike seviyeleri ilerledikçe açılır.
 
@@ -289,7 +314,7 @@ func draw_over() -> void:
 		draw_rect(row, rar_color(rb.rar).darkened(0.3), false, 1.0)
 		spr_feet(rtex(rb, 0), row.position + Vector2(30, 42), Vector2(1.2, 1.2))
 		txt(row.position + Vector2(58, 20), "%d. %s" % [i + 1, rname(rb)], 16, C_TEXT, 0, -1, 2)
-		txt(row.position + Vector2(58, 37), "%s · %d★" % [RAR[rb.rar][0], rb.star], 12, rar_color(rb.rar))
+		txt(row.position + Vector2(58, 37), "%s · Sv.%d" % [RAR[rb.rar][0], lvl(rb)], 12, rar_color(rb.rar))
 		txt(Vector2(row.position.x, row.position.y + 28), "%d hasar" % rb.dmg_total, 15, Color("#ff9a3c"), 2, row.size.x - 12, 2)
 	button("again", Rect2(r.position.x + 40, r.end.y - 104, 220, 44), "TEKRAR OYNA", true, Color("#2f9e5a"), 16)
 	button("shop", Rect2(r.end.x - 260, r.end.y - 104, 220, 44), "ATÖLYE", true, Color("#2f6fc8"), 16)
@@ -326,7 +351,7 @@ func draw_menu() -> void:
 		txt(Vector2(xx + 5, yy + 7), ch, 92, Color(0, 0, 0, 0.6))
 		txt(Vector2(xx, yy), ch, 92, C_GOLD.lerp(Color("#ff9a3c"), 0.5 + 0.5 * sin(t * 2.0 + i * 0.6)), 0, -1, 10)
 		xx += cw
-	txt(Vector2(0, 242), "Makineyi çevir · Robotları erit · Reaktörü savun", 20, C_TEXT, 1, 1280, 4)
+	txt(Vector2(0, 242), "Makineyi çevir · Robotlarını emdir · Arenada kazan", 20, C_TEXT, 1, 1280, 4)
 	for i in 3:
 		var r := Rect2(640 - 150 + i * 104, 270, 92, 92)
 		var sym := int(t * 2.0 + i * 2) % 6

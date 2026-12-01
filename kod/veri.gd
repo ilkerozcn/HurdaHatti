@@ -73,24 +73,24 @@ const CLS := [
 ]
 
 const BRANCH := [
-	[["Sur", "Kale", "Can +%35 (3★ +%60), hasar azaltma +%20 (+%30). Daha geniş alandan düşman çeker."],
-	 ["Diken", "Kirpi", "Aldığı hasarın %35'ini (3★ %60) saldırana yansıtır. ATK +%30."]],
-	[["Keskin", "Avcı", "Kritik şansı +%25 (3★ +%40), kritik ×2.5 (×3). Menzil +60."],
-	 ["Seri", "Makineli", "Saldırı hızı ×1.7 (3★ ×2.2)."]],
-	[["Kasırga", "Tayfun", "Her vuruş çevredeki tüm düşmanlara %70 (3★ %100) hasar verir."],
-	 ["Cellat", "İnfazcı", "Canı %35'in altındaki düşmana ×2 (3★ ×3) hasar. ATK +%15."]],
-	[["Fırtına", "Yıldırım", "Yıldırım +2 (3★ +4) hedefe daha sıçrar."],
-	 ["Şok", "Felç", "Vurduğunu %40 (3★ %55) yavaşlatır. ATK +%15."]],
-	[["Gölge", "Hayalet", "%30 (3★ %45) ihtimalle saldırıdan kaçar. Hız +%20."],
-	 ["Yağmacı", "Korsan", "Her öldürmede +2 (3★ +4) hurda. ATK +%25."]],
-	[["Hücre", "Bariyer", "Onarım ×1.3 (3★ ×1.6), 2 (3) hedef. Fazla onarım kalkana döner."],
-	 ["Aşırı Yük", "Çekirdek", "Menzilindeki robotlara saldırı hızı +%20 (3★ +%35)."]],
-	[["Havan", "Volkan", "Mermi düştüğü yeri 3 sn yakar. Patlama alanı +%25 (3★ +%50)."],
-	 ["Kuşatma", "Yıkıcı", "Ağır mermi: ATK ×1.8 (3★ ×2.6). Boss'lara +%50 hasar."]],
-	[["Kule Ustası", "Kale Mimarı", "3 (3★ 4) tarete kadar kurar. Taretler +%40 (3★ +%80) güçlü."],
-	 ["Mayıncı", "Yıkım Uzmanı", "Taret yerine düşman yoluna mayın döşer: her 4 (3★ 3) sn'de bir."]],
-	[["Sürü", "Kovan Zihni", "+2 (3★ +4) dron. Dronlar biraz daha zayıf."],
-	 ["Avcı Dronu", "Yırtıcı", "Tek dev dron: hasar ×3 (3★ ×5), kritik +%20."]],
+	[["Sur", "Kale", "Can +%35 (son formda +%60), hasar azaltma +%20 (+%30). Daha geniş alandan düşman çeker."],
+	 ["Diken", "Kirpi", "Aldığı hasarın %35'ini (son formda %60) saldırana yansıtır. ATK +%30."]],
+	[["Keskin", "Avcı", "Kritik şansı +%25 (son formda +%40), kritik ×2.5 (×3). Menzil +60."],
+	 ["Seri", "Makineli", "Saldırı hızı ×1.7 (son formda ×2.2)."]],
+	[["Kasırga", "Tayfun", "Her vuruş çevredeki tüm düşmanlara %70 (son formda %100) hasar verir."],
+	 ["Cellat", "İnfazcı", "Canı %35'in altındaki düşmana ×2 (son formda ×3) hasar. ATK +%15."]],
+	[["Fırtına", "Yıldırım", "Yıldırım +2 (son formda +4) hedefe daha sıçrar."],
+	 ["Şok", "Felç", "Vurduğunu %40 (son formda %55) yavaşlatır. ATK +%15."]],
+	[["Gölge", "Hayalet", "%30 (son formda %45) ihtimalle saldırıdan kaçar. Hız +%20."],
+	 ["Yağmacı", "Korsan", "Her öldürmede +2 (son formda +4) hurda. ATK +%25."]],
+	[["Hücre", "Bariyer", "Onarım ×1.3 (son formda ×1.6), 2 (3) hedef. Fazla onarım kalkana döner."],
+	 ["Aşırı Yük", "Çekirdek", "Menzilindeki robotlara saldırı hızı +%20 (son formda +%35)."]],
+	[["Havan", "Volkan", "Mermi düştüğü yeri 3 sn yakar. Patlama alanı +%25 (son formda +%50)."],
+	 ["Kuşatma", "Yıkıcı", "Ağır mermi: ATK ×1.8 (son formda ×2.6). Boss'lara +%50 hasar."]],
+	[["Kule Ustası", "Kale Mimarı", "3 (son formda 4) tarete kadar kurar. Taretler +%40 (son formda +%80) güçlü."],
+	 ["Mayıncı", "Yıkım Uzmanı", "Taret yerine düşman yoluna mayın döşer: her 4 (son formda 3) sn'de bir."]],
+	[["Sürü", "Kovan Zihni", "+2 (son formda +4) dron. Dronlar biraz daha zayıf."],
+	 ["Avcı Dronu", "Yırtıcı", "Tek dev dron: hasar ×3 (son formda ×5), kritik +%20."]],
 ]
 
 const TRAITS := [
@@ -133,9 +133,27 @@ const RAR := [
 	["Altın", Color("#ffcc3d"), 2.2],
 	["Plazma", Color("#ff5ce1"), 3.0],
 ]
-const STAR_MULT := [1.0, 1.0, 1.55, 2.3]
-const T2 := [3, 3, 2, 2, 1]
-const T3 := [8, 7, 6, 5, 4]
+const STAR_MULT := [1.0, 1.0, 1.55, 2.3]   # terfi kademesine göre (1 = terfisiz, 2 = 1. terfi, 3 = son form)
+# Emme seviyesi: Sv = 1 + emme puanı (en fazla LV_MAX). Her seviye statlara +LV_STEP.
+const LV_MAX := 10
+const LV_STEP := 0.06
+const PROMO1_LV := 3
+const PROMO2_LV := 7
+const HYBRID := 2   # robot.branch == HYBRID → hibrit terfi (robot.inf = kaynak sınıf)
+
+# Hibrit terfi: robotun en çok emdiği YABANCI sınıftan gelen aşı.
+# [ad öneki, 1. terfi açıklaması, son form açıklaması]
+const INFUSE := [
+	["Zırhlı", "Zırh +%20, can +%25, yakındaki düşmanları üstüne çeker.", "Zırh +%30, can +%40, düşmanları üstüne çeker."],
+	["Keskin", "Kritik şansı +%20, kritik hasarı +%50.", "Kritik şansı +%30, kritik hasarı +%50."],
+	["Biçen", "Her vuruş çevredeki düşmanlara %40 hasar sıçratır.", "Her vuruş çevredeki düşmanlara %70 hasar sıçratır."],
+	["Şoklu", "Vuruşların %30'u yakındaki düşmana kıvılcım sektirir.", "Vuruşların %45'i yakındaki düşmana kıvılcım sektirir."],
+	["Çevik", "Saldırı hızı +%25, %10 kaçınma.", "Saldırı hızı +%40, %20 kaçınma."],
+	["Onarımlı", "Verdiği hasarın %15'i kadar iyileşir, sürekli onarılır.", "Verdiği hasarın %25'i kadar iyileşir, sürekli onarılır."],
+	["Ağır", "ATK +%20, boss'lara +%40 hasar.", "ATK +%35, boss'lara +%40 hasar."],
+	["Taretli", "Yanına 1 taret kurar.", "Yanına 2 taret kurar, taretler daha güçlü."],
+	["Dronlu", "Kendisine eşlik eden 1 saldırı dronu yönetir.", "Kendisine eşlik eden 2 saldırı dronu yönetir."],
+]
 
 const CHIPS := [
 	{"id": "joker", "name": "Joker Dişli", "max": 1, "desc": "Makaralara Joker eklenir. Joker her sembolün yerine geçer."},
@@ -150,7 +168,7 @@ const CHIPS := [
 	{"id": "diag", "name": "Çapraz Ustalık", "max": 1, "desc": "Çapraz hatlardan çıkan robotlar +1 nadirlik kazanır."},
 	{"id": "reactor", "name": "Reaktör Takviyesi", "max": 3, "desc": "Reaktör +40 maks. can kazanır ve tamamen onarılır."},
 	{"id": "turret", "name": "Reaktör Topu", "max": 1, "desc": "Reaktör saniyede bir ateş eder. Hasar: en yüksek robot ATK'sının %60'ı."},
-	{"id": "melt", "name": "Eritme Ustası", "max": 1, "desc": "Her eritme +1 ek parça verir."},
+	{"id": "melt", "name": "Emme Ustası", "max": 1, "desc": "Her emme +1 ek seviye puanı verir."},
 	{"id": "repair", "name": "Tamir Ağı", "max": 1, "desc": "Savaşta tüm robotlar saniyede canının %1.5'ini yeniler."},
 	{"id": "overclock", "name": "Hız Aşırtma", "max": 2, "desc": "Tüm robotlar +%12 saldırı hızı."},
 	{"id": "edge", "name": "Keskin Kenar", "max": 2, "desc": "Tüm robotlar +%12 ATK."},
@@ -161,7 +179,7 @@ const CHIPS := [
 const EN := {
 	"bug": {"name": "Pas Böceği", "hp": 34.0, "spd": 62.0, "dmg": 5.0, "aspd": 1.2, "range": 12.0, "cost": 1.0, "reward": 1, "rad": 10.0, "minw": 1, "w": 3.0, "desc": "Hızlı ve zayıf."},
 	"walker": {"name": "Yürüyen Hurda", "hp": 80.0, "spd": 38.0, "dmg": 9.0, "aspd": 0.9, "range": 14.0, "cost": 2.0, "reward": 2, "rad": 13.0, "minw": 1, "w": 3.0, "desc": "Sıradan piyade."},
-	"flyer": {"name": "Vızıltı", "hp": 50.0, "spd": 70.0, "dmg": 7.0, "aspd": 1.0, "range": 12.0, "cost": 2.0, "reward": 2, "rad": 12.0, "minw": 3, "w": 2.0, "desc": "Uçar. Robotlara takılmadan reaktöre dalar."},
+	"flyer": {"name": "Vızıltı", "hp": 50.0, "spd": 70.0, "dmg": 7.0, "aspd": 1.0, "range": 12.0, "cost": 2.0, "reward": 2, "rad": 12.0, "minw": 3, "w": 2.0, "desc": "Uçar. Mayınlara, yerdeki ateşe ve Kalkan'ın çekmesine takılmaz."},
 	"shield": {"name": "Kalkanlı", "hp": 190.0, "spd": 27.0, "dmg": 12.0, "aspd": 0.7, "range": 14.0, "cost": 4.0, "reward": 3, "rad": 15.0, "minw": 4, "w": 2.0, "desc": "Gelen hasarın %35'ini engeller."},
 	"gunner": {"name": "Pas Topçusu", "hp": 70.0, "spd": 32.0, "dmg": 11.0, "aspd": 0.6, "range": 150.0, "cost": 3.0, "reward": 3, "rad": 13.0, "minw": 6, "w": 2.0, "desc": "Uzaktan ateş eder."},
 	"welder": {"name": "Kaynakçı", "hp": 60.0, "spd": 40.0, "dmg": 4.0, "aspd": 1.0, "range": 12.0, "cost": 3.0, "reward": 3, "rad": 12.0, "minw": 9, "w": 1.2, "desc": "Yakındaki düşmanları kaynakla onarır. Önce onu indir!"},
@@ -199,7 +217,7 @@ const ITEMS := [
 	{"id": "token", "name": "Jeton Kesesi", "cost": 25, "kind": "now", "desc": "Bu dalga +2 çevirme hakkı."},
 	{"id": "boots", "name": "Yedek Bot", "cost": 15, "kind": "now", "desc": "Bu dalga +2 bedava tekme."},
 	{"id": "polish", "name": "Cila", "cost": 45, "kind": "robot", "desc": "Seçtiğin robotun nadirliği +1."},
-	{"id": "train", "name": "Eğitim Çipi", "cost": 25, "kind": "robot", "desc": "Seçtiğin robota +2 parça."},
+	{"id": "train", "name": "Eğitim Çipi", "cost": 25, "kind": "robot", "desc": "Seçtiğin robota +2 emme seviyesi."},
 	{"id": "rewire", "name": "Yeniden Kablolama", "cost": 15, "kind": "robot", "desc": "Seçtiğin robotun özelliğini yeniden atar."},
 	{"id": "rebrand", "name": "Etiket Makinesi", "cost": 15, "kind": "robot", "desc": "Seçtiğin robotun markasını değiştirir."},
 	{"id": "mines", "name": "Mayın Tarlası", "cost": 35, "kind": "perm", "desc": "Her dalga başında düşman yoluna 3 mayın döşenir. Birikir."},
@@ -214,7 +232,7 @@ const EVENTS := [
 	{"title": "Hurda Yağmuru", "text": "Gökyüzünden metal parçaları yağıyor!", "opts": [["Topla: +60 hurda", "rain_gold"], ["Makineye besle: bu dalga +3 çevirme", "rain_spin"]]},
 	{"title": "Kayıp Robot", "text": "Hasarlı ama çalışan bir robot sana doğru topallıyor.", "opts": [["Orduna kat (KROM robot)", "stray_take"], ["Parçalarına ayır: +40 hurda", "stray_scrap"]]},
 	{"title": "Aşırı Gerilim", "text": "Reaktör tehlikeli bir güç dalgası yayıyor. Bu enerjiyi robotlara aktarabilirsin.", "opts": [["Aktar: robotlar kalıcı +%10 ATK, reaktör -25 maks. can", "surge_take"], ["Topraklama yap", "none"]]},
-	{"title": "Yaşlı Mühendis", "text": "\"Bu kadar hurdayla iyi iş çıkarmışsın evlat. Gel biraz yardım edeyim.\"", "opts": [["En güçlü robotuna +3 parça", "eng_xp"], ["Reaktörü tamamen onar", "eng_heal"]]},
+	{"title": "Yaşlı Mühendis", "text": "\"Bu kadar hurdayla iyi iş çıkarmışsın evlat. Gel biraz yardım edeyim.\"", "opts": [["En güçlü robotuna +3 emme seviyesi", "eng_xp"], ["Reaktörü tamamen onar", "eng_heal"]]},
 	{"title": "Kara Borsa", "text": "Kapüşonlu biri sana parlayan bir çip uzatıyor. Fiyatı tuzlu.", "opts": [["70 hurda ver: çip seç", "black_chip"], ["Geç", "none"]]},
 	{"title": "Pas Fırtınası", "text": "Ufukta turuncu bir bulut. Fırtına düşmanları güçlendirecek ama beraberinde bolca hurda getirecek.", "opts": [["Fırtınaya gir: sonraki dalga düşman canı +%25, ödüller x2", "storm_in"], ["Sığınağa çekil", "none"]]},
 ]
@@ -240,7 +258,7 @@ const SKILLS := {
 	"charge": ["Hücum", "En uzaktaki düşmana dalar, yolundaki herkese %200 hasar."],
 	"shadow": ["Gölge Dansı", "Dokunulmaz olur, düşmanlar arasında ışınlanarak art arda vurur."],
 	"plunder": ["Yağma", "Hücum eder. 5 sn boyunca öldürmeler 3 kat hurda verir."],
-	"wave": ["Onarım Dalgası", "Yakındaki tüm robotları onarır, reaktöre de can verir."],
+	"wave": ["Onarım Dalgası", "Yakındaki tüm robotları onarır, reaktöre de biraz can verir."],
 	"dome": ["Bariyer Kubbesi", "Tüm robotlara canlarının %25'i kadar kalkan verir."],
 	"overdrive": ["Aşırı Yük", "Tüm robotlara 4 sn boyunca +%50 saldırı hızı."],
 	"bombard": ["Bombardıman", "En kalabalık bölgeye 5 havan mermisi yağdırır."],
