@@ -98,7 +98,7 @@ func begin_prep() -> void:
 func build_wave(w: int) -> Dictionary:
 	var elite_w := w == 5 or w == 15
 	var boss_w := w == 10 or w == 20
-	var budget := 6.0 + w * 5.2
+	var budget := (6.0 + w * 5.2) * ARMY_BUDGET
 	if w == 1:
 		budget *= 0.8
 	if elite_w:
@@ -200,16 +200,17 @@ func start_wave() -> void:
 	minions.clear()
 	zones.clear()
 	for i in 3 * int(items_owned.get("mines", 0)):
-		mines.append({"p": Vector2(rng.randf_range(880, 1190), rng.randf_range(FIELD.position.y + 40, FIELD.end.y - 40)), "used": false})
+		# iki ordunun arasındaki boş şeride (düşmanların altına değil)
+		mines.append({"p": Vector2(rng.randf_range(880, 935), rng.randf_range(FIELD.position.y + 40, FIELD.end.y - 40)), "used": false})
 	wave_intro = 1.8
 	if tut_step == 3:
 		tut_step = 4
 	if applying != null:
 		cancel_apply()
-	queue = preview.list.duplicate()
-	spawn_gap = maxf(0.32, 1.05 - wave * 0.035)
-	spawn_t = 0.6
+	queue = preview.list.duplicate()  # sim'in ilk karesinde deploy_army() hepsini dizer
 	wave_time = 0.0
+	overtime = 1.0
+	overtime_lv = 0
 	turret_cd = 1.0
 	state = "battle"
 	sfx("wave")
@@ -241,21 +242,55 @@ func wave_cleared() -> void:
 		for r in robots:
 			if r.loc == "field":
 				power += calc(r).atk
-		print("W%02d temiz | reaktör %d/%d | hurda %d | saha %d raf %d | toplam ATK %d | çip %s" % [wave, reactor_hp, reactor_max, gold, field_count(), bench_count(), power, str(chips.keys())])
+		print("W%02d temiz | %ds | reaktör %d/%d | hurda %d | saha %d raf %d | toplam ATK %d | çip %s" % [wave, wave_time, reactor_hp, reactor_max, gold, field_count(), bench_count(), power, str(chips.keys())])
 	if wave >= MAX_WAVE:
 		run_cores += 10
 		end_run(true)
 		return
-	wave += 1
 	var msg := "DALGA TEMİZLENDİ  +%d hurda" % inc
 	if interest > 0:
 		msg += "  (+%d faiz)" % interest
+	next_wave(msg, C_GREEN, "win")
+
+
+func wave_lost() -> void:
+	# Arena: tüm robotlar düştü. Kalan düşmanların gücü kadar reaktör hasarı.
+	# tek bir kayıp en fazla reaktörün %45'ini götürür: bir kötü dalga koşuyu bitirmez
+	var lost := 4.0 + 1.0 * wave
+	for e in enemies:
+		if not e.dead:
+			lost += 20.0 if e.boss else float(EN[e.type].cost) * 1.5
+	lost = round(minf(lost, reactor_max * 0.45))
+	reactor_hp -= lost
+	reactor_flash = 0.4
+	shake = maxf(shake, 8.0)
+	aberr = maxf(aberr, 0.8)
+	add_text(REACTOR + Vector2(0, -50), "-%d" % lost, C_RED, 20)
+	enemies.clear()
+	shots.clear()
+	wrecks.clear()
+	minions.clear()
+	zones.clear()
+	queue.clear()
+	if autotest:
+		print("W%02d KAYIP | reaktör -%d → %d/%d | hurda %d" % [wave, lost, reactor_hp, reactor_max, gold])
+	if reactor_hp <= 0.0 or wave >= MAX_WAVE:
+		reactor_hp = maxf(0.0, reactor_hp)
+		end_run(false)
+		return
+	var inc := int((25 + 4 * wave) * 0.5)
+	gold += inc
+	next_wave("SAVAŞ KAYBEDİLDİ  Reaktör -%d  ·  +%d hurda" % [lost, inc], C_RED, "lose")
+
+
+func next_wave(msg: String, col: Color, snd: String) -> void:
+	wave += 1
 	if wave == 7 or wave == 14:
 		field_limit += 1
 		msg += "   Saha limiti +1!"
 	begin_prep()
-	show_banner(msg, C_GREEN)
-	sfx("win")
+	show_banner(msg, col)
+	sfx(snd)
 	if (wave - 1) in event_waves:
 		open_event()
 

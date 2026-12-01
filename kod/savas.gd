@@ -8,10 +8,14 @@ extends "res://kod/yetenekler.gd"
 func sim(dt: float) -> void:
 	wave_time += dt
 	if not queue.is_empty():
-		spawn_t -= dt
-		if spawn_t <= 0.0:
-			spawn_enemy(queue.pop_front())
-			spawn_t = spawn_gap * rng.randf_range(0.55, 1.45)
+		deploy_army()
+	if wave_time > OVERTIME_AT:
+		var lv := int((wave_time - OVERTIME_AT) / 10.0) + 1
+		if lv != overtime_lv:
+			overtime_lv = lv
+			overtime = pow(1.5, lv)
+			show_banner("AŞIRI ISINMA!  Tüm hasar ×%.1f" % overtime, C_RED)
+			sfx("bad")
 	var alive_r: Array = []
 	for r in robots:
 		if r.loc == "field" and r.alive:
@@ -48,16 +52,20 @@ func sim(dt: float) -> void:
 			var best := 0.0
 			for r in alive_r:
 				best = maxf(best, r.s.atk)
-			var e = nearest_enemy(REACTOR, 300.0)
+			var e = nearest_enemy(REACTOR, 2000.0)
 			if e != null and best > 0.0:
 				shots.append({"pos": REACTOR + Vector2(0, -20), "tgt": e, "src": null, "dmg": best * 0.6, "spd": 520.0, "foe": false, "col": C_BLUE, "done": false})
 	enemies = enemies.filter(func(x): return not x.dead)
-	if reactor_hp <= 0.0:
-		reactor_hp = 0.0
-		end_run(false)
-		return
-	if queue.is_empty() and enemies.is_empty():
+	if enemies.is_empty():
 		wave_cleared()
+		return
+	var any_alive := false
+	for r in robots:
+		if r.loc == "field" and r.alive:
+			any_alive = true
+			break
+	if not any_alive:
+		wave_lost()
 
 
 func lob(r: Dictionary, e: Dictionary) -> void:
@@ -231,8 +239,8 @@ func upd_robot(r: Dictionary, dt: float) -> void:
 					fire(r, e)
 				r.cd = 1.0 / aspd
 		return
-	# yakın dövüş
-	var leash: float = s.leash if wave_time < 40.0 else 3000.0
+	# yakın dövüş (arena: bütün sahada avlanır)
+	var leash := 3000.0
 	var tgt = r.tgt
 	if tgt == null or tgt.dead or tgt.pos.distance_to(home) > leash + 50.0:
 		tgt = null

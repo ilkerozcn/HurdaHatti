@@ -18,6 +18,16 @@ const BIN := Rect2(1172, 618, 96, 86)
 const MAX_WAVE := 20
 const SPIN_COSTS := [10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
 const KICK_COST := 8
+# Arena: düşman ordusunun dizilimi ve gücü
+const ARMY_FRONT_X := 960.0
+const ARMY_BACK_X := 1200.0
+const ARMY_BOSS_X := 1130.0
+const ARMY_ROWS := 7
+const ARMY_COL_GAP := 46.0
+const ARMY_BUDGET := 0.55      # eski akış bütçesinin oranı (hepsi birden geldikleri için daha az düşman)
+const ARMY_HP := 1.6           # buna karşılık daha dayanıklı
+const ARMY_DMG := 1.25
+const OVERTIME_AT := 45.0      # bu saniyeden sonra "aşırı ısınma": hasar her 10 sn'de ×1.5
 const LINES := [
 	[Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)],
 	[Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)],

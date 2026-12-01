@@ -3,3 +3,5 @@
 # Export çıktıları
 *.exe
 *.pck
+# Claude Code yerel ayarları
+.claude/settings.local.json

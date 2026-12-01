@@ -9,16 +9,55 @@ func hp_mult(w: int) -> float:
 	return 1.0 + 0.3 * (w - 1) + 0.036 * (w - 1) * (w - 1)
 
 
-func spawn_enemy(entry: Dictionary, at = null) -> void:
+func deploy_army() -> void:
+	# Arena: tüm düşman ordusu savaş başında sağ yarıya dizilir.
+	var front: Array = []
+	var back: Array = []
+	var bosses: Array = []
+	for en in queue:
+		if en.type == "dev" or en.type == "queen":
+			bosses.append(en)
+		elif float(EN[en.type].range) >= 100.0:
+			back.append(en)
+		else:
+			front.append(en)
+	queue.clear()
+	place_group(front, ARMY_FRONT_X, 1.0)
+	place_group(back, ARMY_BACK_X, -1.0)
+	for i in bosses.size():
+		place_one(bosses[i], Vector2(ARMY_BOSS_X, REACTOR.y + (i - (bosses.size() - 1) * 0.5) * 90.0))
+
+
+func place_group(list: Array, x0: float, dir: float) -> void:
+	# Sütun sütun dizer; her sütunda en fazla ARMY_ROWS düşman.
+	var top: float = FIELD.position.y + 60.0
+	var h: float = FIELD.size.y - 120.0
+	var i := 0
+	while i < list.size():
+		var n := mini(ARMY_ROWS, list.size() - i)
+		var col := int(i / ARMY_ROWS)
+		var x: float = clampf(x0 + dir * col * ARMY_COL_GAP, ARMY_FRONT_X, FIELD.end.x - 30.0)
+		for k in n:
+			var y: float = top + h * (k + 0.5) / n
+			place_one(list[i + k], Vector2(x + (12.0 if k % 2 == 1 else 0.0), y))
+		i += n
+
+
+func place_one(en: Dictionary, p: Vector2) -> void:
+	spawn_enemy(en, p, false)
+	fx.append({"k": "ring", "p": p, "r": 26.0, "t": 0.35, "t0": 0.35, "col": Color("#ff7a2a")})
+
+
+func spawn_enemy(entry: Dictionary, at = null, jitter := true) -> void:
 	var tp: String = entry.type
 	var d: Dictionary = EN[tp]
 	var boss := tp == "dev" or tp == "queen"
 	var dang := 1.0 + 0.15 * danger
-	var hm: float = hp_mult(wave) * dang * float(next_wave_mod.get("hp", 1.0))
+	var hm: float = hp_mult(wave) * dang * float(next_wave_mod.get("hp", 1.0)) * ARMY_HP
 	if sector == 1:
 		hm *= 1.1
 	var hp: float = d.hp * dang if boss else d.hp * hm
-	var dmg: float = d.dmg * (1.0 + 0.11 * (wave - 1)) * (1.0 + 0.1 * danger)
+	var dmg: float = d.dmg * (1.0 + 0.11 * (wave - 1)) * (1.0 + 0.1 * danger) * ARMY_DMG
 	var reward: int = d.reward
 	var spd: float = d.spd * rng.randf_range(0.9, 1.1)
 	if sector == 2:
@@ -44,7 +83,9 @@ func spawn_enemy(entry: Dictionary, at = null) -> void:
 	if boss:
 		pos.y = REACTOR.y
 	if at != null:
-		pos = at + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20))
+		pos = at
+		if jitter:
+			pos += Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20))
 	else:
 		fx.append({"k": "ring", "p": Vector2(FIELD.end.x - 8, pos.y), "r": 30.0, "t": 0.3, "t0": 0.3, "col": Color("#ff7a2a")})
 	var e := {
@@ -55,7 +96,7 @@ func spawn_enemy(entry: Dictionary, at = null) -> void:
 		"rad": d.rad, "dead": false, "walk": rng.randf() * 10.0, "spawn_cd": 4.0,
 		"affix": affix, "shield": shield, "age": 0.0, "heal_cd": 2.0, "atk_t": 0.0, "stun_t": 0.0, "taunt_t": 0.0, "taunt_by": null,
 		"cloak": tp == "stalker", "reveal_t": 0.0, "aura_cd": 2.0, "trail_cd": 0.5, "charge_cd": 3.0, "charge_t": 0.0, "hit_list": [],
-		"leap_cd": 3.0, "leap": null, "lift": 0.0, "phase": 1,
+		"leap_cd": 3.0, "leap": null, "lift": 0.0, "phase": 1, "charge_dir": Vector2.LEFT,
 	}
 	enemies.append(e)
 	var seen: Array = save_data.get("seen", [])
@@ -189,17 +230,16 @@ func nearest_enemy(p: Vector2, maxd: float, except = null):
 
 
 func target_for(p: Vector2, rng_: float):
-	# en tehlikeli: menzildeki, reaktöre en yakın düşman
+	# arena: menzildeki en yakın düşman
 	var best = null
 	var bd := 1e9
 	for e in enemies:
 		if e.dead or e.cloak:
 			continue
-		if p.distance_to(e.pos) <= rng_ + e.rad:
-			var d := REACTOR.distance_to(e.pos)
-			if d < bd:
-				bd = d
-				best = e
+		var d := p.distance_to(e.pos)
+		if d <= rng_ + e.rad and d < bd:
+			bd = d
+			best = e
 	return best
 
 
@@ -229,7 +269,7 @@ func hit_enemy(e: Dictionary, r: Dictionary, mult: float, proc: bool) -> void:
 func deal(e: Dictionary, dmg: float, crit: bool, r, quiet := false) -> void:
 	if e.dead:
 		return
-	dmg *= 1.0 - e.armor
+	dmg *= (1.0 - e.armor) * overtime
 	if r != null:
 		r.dmg_total += dmg
 	if e.shield > 0.0:
@@ -361,8 +401,9 @@ func upd_enemy(e: Dictionary, dt: float, alive_r: Array) -> void:
 		e.charge_cd -= dt
 		if e.charge_t > 0.0:
 			e.charge_t -= dt
-			var dirc: Vector2 = (REACTOR - e.pos).normalized()
+			var dirc: Vector2 = e.charge_dir
 			e.pos += dirc * e.spd * 3.5 * dt
+			e.pos.x = maxf(e.pos.x, FIELD.position.x + 20.0)
 			e.walk += dt * 25.0
 			if int(e.age * 20.0) % 2 == 0:
 				add_part(e.pos + Vector2(14, 10), Color("#8a7a6a"), 40.0)
@@ -373,13 +414,13 @@ func upd_enemy(e: Dictionary, dt: float, alive_r: Array) -> void:
 					hurt_robot(r, e.dmg * 1.5, e)
 					shake = maxf(shake, 4.0)
 					sfx("hurt")
-			if e.pos.distance_to(REACTOR) < 52.0:
-				hurt_reactor(e.dmg * 2.0)
+			if e.pos.x <= FIELD.position.x + 20.0:
 				e.charge_t = 0.0
 			return
-		elif e.charge_cd <= 0.0 and e.pos.x > REACTOR.x + 220.0:
+		elif e.charge_cd <= 0.0 and e.tgt != null and e.tgt.alive and e.pos.distance_to(e.tgt.pos) > 110.0:
 			e.charge_t = 1.1
 			e.charge_cd = 6.0
+			e.charge_dir = (e.tgt.pos - e.pos).normalized()
 			e.hit_list = []
 			add_text(e.pos + Vector2(0, -34), "HÜCUM!", C_RED, 13)
 	if e.type == "leaper":
@@ -418,32 +459,30 @@ func upd_enemy(e: Dictionary, dt: float, alive_r: Array) -> void:
 			for i in 3:
 				spawn_enemy({"type": "bug", "elite": false}, e.pos)
 			add_ring(e.pos, Color("#c46a35"), 60.0)
+	# arena: hedef her zaman en yakın canlı robot (çekme/taunt öncelikli)
 	var tgt = null
 	if e.taunt_t > 0.0:
 		e.taunt_t -= dt
 	if not e.fly and e.taunt_t > 0.0 and e.taunt_by != null and e.taunt_by.alive:
 		tgt = e.taunt_by
-		e.tgt = tgt
-	elif not e.fly:
-		if e.tgt != null and e.tgt.alive and e.tgt.pos.distance_to(e.pos) < 170.0:
-			tgt = e.tgt
-		else:
-			var aggro: float = e.range + 50.0
-			var bd := 1e9
-			for r in alive_r:
-				if not r.alive:
-					continue
-				var d: float = r.pos.distance_to(e.pos)
-				if r.s.taunt > 0.0 and d < r.s.taunt:
-					d -= 1000.0
-				elif d > aggro:
-					continue
-				if d < bd:
-					bd = d
-					tgt = r
-		e.tgt = tgt
-	var tpos: Vector2 = REACTOR if tgt == null else tgt.pos
-	var trad := 40.0 if tgt == null else 14.0
+	elif e.tgt != null and e.tgt.alive and e.tgt.pos.distance_to(e.pos) < 170.0:
+		tgt = e.tgt
+	else:
+		var bd := 1e9
+		for r in alive_r:
+			if not r.alive:
+				continue
+			var d: float = r.pos.distance_to(e.pos)
+			if not e.fly and r.s.taunt > 0.0 and d < r.s.taunt:
+				d -= 1000.0
+			if d < bd:
+				bd = d
+				tgt = r
+	e.tgt = tgt
+	if tgt == null:
+		return
+	var tpos: Vector2 = tgt.pos
+	var trad := 14.0
 	var dist: float = e.pos.distance_to(tpos)
 	if dist > e.range + trad + e.rad * 0.5:
 		e.pos += (tpos - e.pos).normalized() * spd * dt
@@ -466,9 +505,7 @@ func enemy_attack(e: Dictionary, tgt, tpos: Vector2) -> void:
 	if e.ranged:
 		shots.append({"pos": e.pos + Vector2(-10, -6), "tgt": tgt, "src": e, "dmg": e.dmg, "spd": 330.0, "foe": true, "col": Color("#ff7a3c"), "done": false})
 		return
-	if tgt == null:
-		hurt_reactor(e.dmg if not e.boss else e.dmg * 3.0)
-	else:
+	if tgt != null:
 		hurt_robot(tgt, e.dmg, e)
 		if e.type == "frost":
 			tgt.frozen_t = 2.0
@@ -481,19 +518,8 @@ func boom(p: Vector2, radius: float, dmg: float) -> void:
 	for r in robots:
 		if r.loc == "field" and r.alive and r.pos.distance_to(p) <= radius + 12.0:
 			hurt_robot(r, dmg, null)
-	if REACTOR.distance_to(p) <= radius + 40.0:
-		hurt_reactor(dmg)
 	shake = maxf(shake, 5.0)
 	sfx("boom")
-
-
-func hurt_reactor(dmg: float) -> void:
-	reactor_hp -= dmg
-	reactor_flash = 0.15
-	aberr = maxf(aberr, 0.6)
-	shake = maxf(shake, 3.0)
-	add_text(REACTOR + Vector2(rng.randf_range(-14, 14), -50), "-%d" % dmg, C_RED, 15)
-	sfx("hurt")
 
 
 func hurt_robot(r: Dictionary, dmg: float, src) -> void:
@@ -502,7 +528,7 @@ func hurt_robot(r: Dictionary, dmg: float, src) -> void:
 	if r.s.dodge > 0.0 and rng.randf() < r.s.dodge:
 		add_text(r.pos + Vector2(0, -26), "kaçtı", C_DIM, 11)
 		return
-	dmg *= 1.0 - r.s.armor
+	dmg *= (1.0 - r.s.armor) * overtime
 	if r.shield > 0.0:
 		var ab := minf(r.shield, dmg)
 		r.shield -= ab
@@ -541,11 +567,10 @@ func upd_shots(dt: float) -> void:
 			continue
 		var tp: Vector2
 		if s.foe:
-			if s.tgt != null and s.tgt.alive:
-				tp = s.tgt.pos
-			else:
-				s.tgt = null
-				tp = REACTOR
+			if s.tgt == null or not s.tgt.alive:
+				s.done = true
+				continue
+			tp = s.tgt.pos
 		else:
 			if s.tgt.dead:
 				s.done = true
@@ -556,10 +581,7 @@ func upd_shots(dt: float) -> void:
 		if dir.length() <= step + 6.0:
 			s.done = true
 			if s.foe:
-				if s.tgt == null:
-					hurt_reactor(s.dmg)
-				else:
-					hurt_robot(s.tgt, s.dmg, s.src)
+				hurt_robot(s.tgt, s.dmg, s.src)
 			elif s.src == null:
 				deal(s.tgt, s.dmg, false, null)
 			else:

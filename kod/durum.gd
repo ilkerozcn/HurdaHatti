@@ -62,9 +62,9 @@ var line_flash := 0.0
 
 var enemies: Array = []
 var queue: Array = []
-var spawn_t := 0.0
-var spawn_gap := 1.0
 var wave_time := 0.0
+var overtime := 1.0
+var overtime_lv := 0
 var shots: Array = []
 var fx: Array = []
 var texts: Array = []
