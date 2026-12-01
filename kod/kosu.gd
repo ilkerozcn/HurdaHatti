@@ -24,9 +24,9 @@ func new_run() -> void:
 	reactor_max = 100.0 + 25.0 * up("reactor")
 	reactor_hp = reactor_max
 	gold = 60 + 25 * up("start")
-	kicks_free = 2 + up("kick")
+	kicks_free = 1 + up("kick")
 	luck = float(up("luck"))
-	hot_chance = DICE_HOT_BASE + 0.04 * up("hot")
+	hot_chance = 0.40 + 0.04 * up("hot")
 	field_limit = 5 + up("field")
 	bench_cap = 8 if sector == 2 else 6
 	spins_max = 6
@@ -61,7 +61,11 @@ func new_run() -> void:
 	fade = 1.0
 	if up("joker") > 0:
 		chips["joker"] = 1
-	reset_dice()
+	for c in 3:
+		for r in 3:
+			grid[c][r] = roster[rng.randi_range(0, 5)]
+	reel = "idle"
+	lines.clear()
 	selected = null
 	speed = 1
 	modal = ""
@@ -77,14 +81,13 @@ func new_run() -> void:
 	robots.append(first)
 	begin_prep()
 	state = "prep"
-	show_banner("Zarları at: aynı sınıftan 3 zar = robot! Robotlarını sahaya diz.", C_GOLD)
+	show_banner("Kolu çevir, hatları tuttur, robotlarını sahaya diz!", C_GOLD)
 
 
 func begin_prep() -> void:
 	spins_used = 0
 	spins_bonus = 0
 	kicks_left = kicks_free
-	spare_rerolls = 0
 	press_left = chip_count("press")
 	preview = build_wave(wave)
 	shop_rerolls = 0
@@ -153,13 +156,12 @@ func start_wave() -> void:
 		show_banner("Sahada en az bir robot olmalı!", C_RED)
 		sfx("bad")
 		return
-	if dice_state == "rolling":
-		# yuvarlanan zarları anında durdur (yüzler zaten belli)
-		for i in dice_count():
-			dice_t[i] = 0.0
-			dice_vis[i] = dice[i]
-		dice_state = "pending"
-	if dice_state == "pending":
+	if reel == "spinning":
+		for c in 3:
+			reel_t[c] = 0.0
+		reel = "pending"
+		eval_lines()
+	if reel == "pending":
 		collect()
 		if modal != "":
 			return

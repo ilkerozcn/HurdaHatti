@@ -67,11 +67,6 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
-		if a == "--dicetest":
-			dice_test()
-			state = "menu"
-			get_tree().quit()
-			return
 		if a == "--skilltest":
 			skill_test()
 			state = "menu"
@@ -151,8 +146,11 @@ func _process(delta: float) -> void:
 	upd_ui_fx(delta)
 	upd_ambient(delta)
 	banner_t -= delta
+	line_flash -= delta
+	line_reveal += delta
 	wave_intro -= delta
 	fade = maxf(0.0, fade - delta * 2.5)
+	lever = maxf(0.0, lever - delta * 2.2)
 	reactor_flash = maxf(0.0, reactor_flash - delta)
 	shake = maxf(0.0, shake - delta * 25.0)
 	aberr = maxf(0.0, aberr - delta * 3.0)

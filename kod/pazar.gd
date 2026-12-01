@@ -68,7 +68,7 @@ func buy_item(i: int) -> void:
 				"token":
 					spins_bonus += 2
 				"boots":
-					spare_rerolls += 2
+					kicks_left += 2
 		"perm":
 			items_owned[it.id] = int(items_owned.get(it.id, 0)) + 1
 			if it.id == "plating":

@@ -75,12 +75,11 @@ func _draw_glow() -> void:
 			if state == "battle" and v.t < 1.4:
 				w = 0.6 + 0.4 * sin(t * 22.0)
 			gl(v.p + o, 60.0, Color(1.0, 0.4, 0.1, w))
-	if dice_state == "pending":
-		for g in dice_groups():
-			for i in g.idx:
-				gl(die_home(i), 60.0, Color(CLS[g.cls].color, 0.3))
-	if dice_lucky and dice_state != "idle":
-		gl(TRAY.get_center(), 200.0, Color(1.0, 0.85, 0.3, 0.12 + 0.05 * sin(t * 5.0)))
+	if reel == "pending":
+		for L in lines:
+			for p in LINES[L.i]:
+				gl(REEL_O + Vector2(p.x * RCELL + RCELL * 0.5, p.y * RCELL + RCELL * 0.5), 64.0, Color(CLS[L.cls].color, 0.25))
+	gl(Vector2(392, 152 + 128 * lever), 22.0, Color(1.0, 0.3, 0.3, 0.45))
 
 
 # ================================================================ DRAW

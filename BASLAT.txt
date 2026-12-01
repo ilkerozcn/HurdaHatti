@@ -1,15 +1,12 @@
-HURDA HATTI — zarlı robot arena roguelite'ı
+HURDA HATTI — slot makineli robot arena roguelite'ı
 
 ÇALIŞTIRMA
 1. Godot 4.7 ile project.godot dosyasını aç (Import) ve F5'e bas.
    Komut satırından: Godot_v4.7.2-stable_win64.exe --path "bu klasör"
 
 TEMEL OYUN
-- HURDA ZARLARI: AT ile 6 zar atılır (her yüz kadrodaki bir sınıf). Aynı sınıftan 3 zar =
-  o sınıftan robot; iki ayrı üçlü = 2 robot; 4'lü +1, 5'li +2, 6'lı +3 nadirlik.
-- Tutmak istediğin zarlara tıkla (KİLİTLE), kalanları YENİDEN AT: atış başına 2 bedava,
-  sonra 8 hurda (en fazla 2). TOPLA: robotlar rafa uçar. Üçlü yoksa %30 iade.
-- Şans geliştirmeleri (Atölye): Usta Atış, Parlak Zar, Yüklü Zar, Şans Tılsımı, Yedinci Zar.
+- Kolu çek (ya da ÇEVİR): 3x3 makinede 8 hat var. Aynı 3 sembol = o sınıftan robot.
+- TEKME: bir sütunu aşağı kaydır. TOPLA: robotlar makineden rafa uçar.
 - Raftan sahaya sürükle (sağ tık = hızlı yerleştir). Robotu robotun üstüne bırak = EM.
 - ARENA: savaş başlayınca düşman ordusu sağ yarıya iner, iki ordu çarpışır. Robotların
   hepsi düşerse reaktör hasar alır (en fazla %45), koşu sürer. Reaktör 0 = koşu biter.
@@ -30,7 +27,7 @@ DERİNLİK
 - Elit özellikleri: Hızlı, Zırhlı, Yenilenen, Kalkanlı.
 - Atölye: çekirdeklerle kalıcı geliştirmeler. İlk koşuda adım adım rehber.
 
-KISAYOLLAR: Boşluk at/topla/durdur · 1-6 zar kilitle · R yeniden at · Enter savaş · F hız · M ses · Esc menü
+KISAYOLLAR: Boşluk çevir/topla/durdur · 1-2-3 tekme · Enter savaş · F hız · M ses · Esc menü
 
 TEST: --path . -- --autotest  (bot oynar, dalga sonuçlarını konsola yazar)
 Yazı tipi: Pixelify Sans (SIL Open Font License, fonts/OFL.txt)
@@ -62,8 +59,6 @@ TESTLER
   kayıp savaş sayısı ve dalga başına savaş süresini özetler.
 - Godot --headless --path . -- --skilltest → 9 sınıf × tüm terfi yolları (hibritler dahil)
   × kademe; her kombinasyonu gerçek savaşta yetenek kullandırarak dener.
-- Godot --headless --path . -- --dicetest → 10.000 sanal atışla zar olasılıkları
-  (temel ve şans geliştirmeleriyle atış başına robot sayısı).
 - bash araclar/cakisma_kontrol.sh → kalıtım zincirinde aynı isimli fonksiyon var mı
   (üstteki alttakini sessizce ezer!).
 - bash araclar/test_kopyasi.sh <klasör> [dosyalar] → testleri, belirtilen dosyaların

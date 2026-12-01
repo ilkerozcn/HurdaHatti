@@ -26,10 +26,11 @@ func _input(event: InputEvent) -> void:
 						apply_item(ar)
 					return
 				if state == "prep":
-					var di := die_at(p)
-					if di >= 0:
-						toggle_lock(di)
-						return
+					if reel == "pending" and press_left > 0:
+						var rc := reel_cell_at(p)
+						if rc.x >= 0 and sym_count(grid[rc.x][rc.y]) >= 2:
+							press(grid[rc.x][rc.y])
+							return
 					var r = robot_under(p)
 					if r != null:
 						drag = r
@@ -52,11 +53,6 @@ func _input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and state == "prep" and modal == "":
 			if applying != null:
 				cancel_apply()
-				return
-			var dp := die_at(p)
-			if dp >= 0:
-				if press_left > 0 and dice_state == "pending":
-					press(dp)
 				return
 			var r = robot_under(p)
 			if r != null:
@@ -89,21 +85,18 @@ func _input(event: InputEvent) -> void:
 					state = "menu"
 			KEY_SPACE:
 				if state == "prep" and modal == "":
-					if dice_state == "pending":
+					if reel == "pending":
 						collect()
-					elif dice_state == "rolling":
+					elif reel == "spinning":
 						quick_stop()
 					else:
 						spin()
 			KEY_ENTER, KEY_KP_ENTER:
 				if state == "prep" and modal == "":
 					start_wave()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			KEY_1, KEY_2, KEY_3:
 				if state == "prep" and modal == "":
-					toggle_lock(event.keycode - KEY_1)
-			KEY_R:
-				if state == "prep" and modal == "":
-					kick()
+					kick(event.keycode - KEY_1)
 			KEY_F:
 				speed = speed % 3 + 1
 			KEY_M:
@@ -121,6 +114,9 @@ func on_button(id: String) -> void:
 		return
 	if id.begins_with("branch:"):
 		pick_branch(int(id.substr(7)))
+		return
+	if id.begins_with("kick:"):
+		kick(int(id.substr(5)))
 		return
 	if id.begins_with("buy_item:"):
 		buy_item(int(id.substr(9)))
@@ -152,14 +148,14 @@ func on_button(id: String) -> void:
 		return
 	match id:
 		"spin":
-			if dice_state == "pending":
+			if reel == "pending":
 				collect()
-			elif dice_state == "rolling":
+			elif reel == "spinning":
 				quick_stop()
 			else:
 				spin()
-		"dice_reroll":
-			kick()
+		"lever":
+			spin()
 		"market":
 			modal = "market"
 			shop_seen = true

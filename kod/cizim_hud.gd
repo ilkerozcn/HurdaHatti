@@ -1,7 +1,7 @@
 extends "res://kod/cizim_saha.gd"
 # =====================================================================
 #  HURDA HATTI — ÇİZİM: ARAYÜZ
-#  Üst bar, zar paneli, bilgi paneli, rehber, ipuçları.
+#  Üst bar, slot paneli, bilgi paneli, rehber, ipuçları.
 # =====================================================================
 
 # ================================================================ DRAW
@@ -72,17 +72,17 @@ func draw_tutorial() -> void:
 	var msg := ""
 	match tut_step:
 		0:
-			target = DICE_BTN
-			msg = "Zarları at! Aynı sınıftan 3 zar gelirse o sınıftan robot çıkar. 4'lü ve 5'li daha nadir robot verir."
+			target = Rect2(REEL_O.x - 4, 446, RCELL * 3 + 8, 34)
+			msg = "Kolu çevir! Bir hatta (yatay, dikey ya da çapraz) aynı 3 sembol gelirse o sınıftan robot çıkar."
 		1:
-			if dice_state == "rolling":
+			if reel == "spinning":
 				return
-			if dice_state == "pending" and not dice_groups().is_empty():
-				target = DICE_BTN
-				msg = "Üçlü tuttu! TOPLA'ya bas, robot rafa gelsin."
-			elif dice_state == "pending":
-				target = TRAY
-				msg = "Üçlü yok. Tutmak istediğin zarlara tıklayıp KİLİTLE, sonra YENİDEN AT. Olmazsa TOPLA."
+			if reel == "pending" and lines.size() > 0:
+				target = Rect2(REEL_O.x - 4, 446, RCELL * 3 + 8, 34)
+				msg = "Hat tuttu! TOPLA'ya bas, robot rafa gelsin."
+			elif reel == "pending":
+				target = Rect2(REEL_O.x, 410, RCELL * 3, 28)
+				msg = "Hat yok. TEKME ile bir sütunu aşağı kaydırıp hattı tamamlamayı dene. Olmazsa TOPLA."
 			else:
 				tut_step = 2
 				return
@@ -91,8 +91,8 @@ func draw_tutorial() -> void:
 				tut_step = 3
 				return
 			if bench_count() == 0:
-				target = DICE_BTN
-				msg = "Bir daha at ve bir robot daha kazan."
+				target = Rect2(REEL_O.x - 4, 446, RCELL * 3 + 8, 34)
+				msg = "Bir daha çevir ve bir robot daha kazan."
 			else:
 				target = Rect2(424, BENCH_Y, 84 * bench_cap - 8, 86)
 				msg = "Robotu raftan sahadaki YERLEŞİM ALANI'na sürükle. (Sağ tık da olur.)"
@@ -166,7 +166,7 @@ func draw_top() -> void:
 	var gp := gold_pulse / 0.2
 	coin(Vector2(232, 23), 9 + gp * 2)
 	txt(Vector2(248, 31 + gp * 2), str(int(shown_gold)), int(22 + gp * 5), C_GOLD.lightened(gp * 0.4), 0, -1, 3)
-	add_tip(Rect2(220, 6, 110, 34), "Hurda: zar atmak ve yeniden atmak için harcanır. Düşman öldürünce ve dalga bitince kazanılır.")
+	add_tip(Rect2(220, 6, 110, 34), "Hurda: makineyi çevirmek ve tekme atmak için harcanır. Düşman öldürünce ve dalga bitince kazanılır.")
 	# reactor
 	var rb := Rect2(340, 14, 230, 18)
 	draw_rect(rb, Color("#2a1016"))
@@ -180,7 +180,7 @@ func draw_top() -> void:
 	txt(Vector2(588, 30), "Saha %d/%d" % [field_count(), field_limit], 15, C_TEXT if field_count() < field_limit else C_GOLD, 0, -1, 2)
 	add_tip(Rect2(584, 8, 90, 30), "Sahaya koyabileceğin en fazla robot sayısı. 7. ve 14. dalgada +1 artar.")
 	txt(Vector2(684, 30), "Raf %d/%d" % [bench_count(), bench_cap], 15, C_TEXT if bench_free() > 0 else C_RED, 0, -1, 2)
-	add_tip(Rect2(680, 8, 84, 30), "Yeni robotlar rafa gelir. Raf doluyken zar atılamaz.")
+	add_tip(Rect2(680, 8, 84, 30), "Yeni robotlar rafa gelir. Raf doluyken makine çevrilemez.")
 	# çip ilerlemesi
 	var cb := Rect2(778, 16, 120, 14)
 	var prev_at := next_chip_at - chip_gap + 1
@@ -188,8 +188,8 @@ func draw_top() -> void:
 	draw_rect(cb, Color("#16233a"))
 	draw_rect(Rect2(cb.position, Vector2(cb.size.x * prog, cb.size.y)), C_BLUE)
 	draw_rect(cb, Color.BLACK, false, 2.0)
-	txt(Vector2(cb.position.x, 13), "SONRAKİ ÇİP: %d atış" % maxi(0, next_chip_at - total_spins), 10, C_DIM, 1, cb.size.x)
-	add_tip(cb.grow(6), "Belirli sayıda atıştan sonra 3 çipten birini seçersin. Çipler zarların ve ordunun kurallarını değiştirir.")
+	txt(Vector2(cb.position.x, 13), "SONRAKİ ÇİP: %d çevirme" % maxi(0, next_chip_at - total_spins), 10, C_DIM, 1, cb.size.x)
+	add_tip(cb.grow(6), "Belirli sayıda çevirmeden sonra 3 çipten birini seçersin. Çipler makinenin ve ordunun kurallarını değiştirir.")
 	var cx := 908.0
 	for id in chips:
 		var cr := Rect2(cx, 12, 22, 22)
@@ -210,157 +210,140 @@ func draw_top() -> void:
 		var left := queue.size() + enemies.size()
 		txt(Vector2(1180, 30), "Kalan %d" % left, 15, C_RED, 0, -1, 2)
 
-# ---------------------------------------------------------------- ZAR PANELİ
+# ---------------------------------------------------------------- SLOT PANEL
 func draw_slot() -> void:
 	var bodyc := Color("#2a2034")
 	var body := Rect2(10, 56, 400, 432)
 	panel(body, bodyc, Color("#6b4a3a"))
-	# başlık
-	var head := Rect2(30, 64, 360, 30)
-	draw_rect(head, Color("#1a1320"))
-	draw_rect(head, Color("#6b4a3a"), false, 2.0)
-	for i in 2:
-		var on := int(t * (8.0 if dice_state == "rolling" else 1.5)) % 2 == i
-		draw_circle(Vector2(44 + i * 332, 79), 5, C_GOLD if on else Color("#5a4418"))
-	txt(Vector2(30, 86), "HURDA ZARLARI", 18, C_GOLD, 1, 360, 3)
-	# tepsi
-	draw_rect(TRAY.grow(6), Color("#3a2a1a"))
-	draw_rect(TRAY, Color("#13261f"))
-	for i in 12:
-		draw_rect(Rect2(TRAY.position.x, TRAY.position.y + i * TRAY.size.y / 12.0, TRAY.size.x, 2), Color(1, 1, 1, 0.015))
+	var win := Rect2(REEL_O - Vector2(10, 10), Vector2(RCELL * 3 + 20, RCELL * 3 + 20))
+	draw_rect(win, Color("#08070c"))
+	for c in 3:
+		draw_rect(Rect2(REEL_O.x + c * RCELL + 1, win.position.y, RCELL - 2, win.size.y), Color("#15131d"))
+		var spinning: bool = reel == "spinning" and reel_t[c] > 0.0
+		if spinning:
+			var pos: float = reel_pos[c]
+			var base := int(floor(pos))
+			for i in range(base - 3, base + 2):
+				var y := pos - i
+				if y < -1.0 or y > 3.0:
+					continue
+				var cell := Rect2(REEL_O + Vector2(c * RCELL + 4, y * RCELL + 4), Vector2(RCELL - 8, RCELL - 8))
+				draw_symbol(strip_sym(c, i), cell, true, 1.0)
+		else:
+			var off := 0.0
+			var st: float = reel_stop[c]
+			if st < 0.7:
+				off = RCELL * 0.17 * sin(st * 22.0) * exp(-st * 8.0)
+			if reel_kick[c] > 0.0:
+				off = -RCELL * (reel_kick[c] / 0.16)
+			for r in range(-1 if reel_kick[c] > 0.0 else 0, 3):
+				var sym: int = grid[c][r] if r >= 0 else strip_sym(c, 77)
+				var cell2 := Rect2(REEL_O + Vector2(c * RCELL + 4, r * RCELL + 4 + off), Vector2(RCELL - 8, RCELL - 8))
+				var won_cell := r >= 0 and reel == "pending" and cell_in_lines(c, r)
+				var k := 1.0 + ((0.05 + 0.04 * sin(t * 10.0)) if won_cell else 0.0)
+				draw_symbol(sym, cell2, false, k)
+				if reel == "pending" and lines.size() > 0 and not won_cell and r >= 0:
+					draw_rect(cell2, Color(0, 0, 0, 0.35))
+	# taşan sembolleri gizleyen kapaklar
+	draw_rect(Rect2(win.position.x - 2, win.position.y - RCELL - 6, win.size.x + 4, RCELL + 6), bodyc)
+	draw_rect(Rect2(win.position.x - 2, win.end.y, win.size.x + 4, RCELL), bodyc)
 	for i in 6:
-		var al := 0.32 - i * 0.05
-		draw_rect(Rect2(TRAY.position.x, TRAY.position.y + i * 3, TRAY.size.x, 3), Color(0, 0, 0, al))
-	draw_rect(TRAY, Color("#c09030"), false, 3.0)
-	draw_rect(TRAY.grow(6), Color("#1a120a"), false, 2.0)
-	var groups: Array = dice_groups() if dice_state == "pending" else []
-	var in_group := {}
-	for g in groups:
-		for i in g.idx:
-			in_group[i] = g.cls
-	for i in dice_count():
-		draw_die(i, in_group)
-	# sonuç satırı
-	var ry := TRAY.end.y + 30.0
-	if dice_state == "pending":
-		if groups.is_empty():
-			txt(Vector2(30, ry), "Üçlü yok", 18, C_DIM, 1, 360, 2)
+		var al := 0.4 - i * 0.065
+		draw_rect(Rect2(win.position.x, win.position.y + i * 4, win.size.x, 4), Color(0, 0, 0, al))
+		draw_rect(Rect2(win.position.x, win.end.y - (i + 1) * 4, win.size.x, 4), Color(0, 0, 0, al))
+	draw_colored_polygon(PackedVector2Array([win.position + Vector2(70, 0), win.position + Vector2(110, 0), win.position + Vector2(50, win.size.y), win.position + Vector2(10, win.size.y)]), Color(1, 1, 1, 0.035))
+	draw_rect(win, Color("#c09030"), false, 3.0)
+	draw_rect(win.grow(3), Color("#3a2a1a"), false, 2.0)
+	for c in range(1, 3):
+		draw_rect(Rect2(REEL_O.x + c * RCELL - 1, win.position.y, 2, win.size.y), Color("#3a2a1a"))
+	# kazanan hatlar sırayla açılır
+	var show_lines: Array = lines if reel == "pending" else (flash_lines if line_flash > 0.0 else [])
+	for li in show_lines.size():
+		if reel == "pending" and line_reveal < li * 0.14:
+			continue
+		var L: Dictionary = show_lines[li]
+		var pts := PackedVector2Array()
+		for p in LINES[L.i]:
+			pts.append(REEL_O + Vector2(p.x * RCELL + RCELL * 0.5, p.y * RCELL + RCELL * 0.5))
+		var dir := (pts[2] - pts[0]).normalized()
+		var grow := clampf((line_reveal - li * 0.14) / 0.14, 0.0, 1.0) if reel == "pending" else 1.0
+		var a := pts[0] - dir * 30.0
+		var b := a.lerp(pts[2] + dir * 30.0, grow)
+		var col: Color = CLS[L.cls].color.lightened(0.35)
+		col.a = 0.7 + 0.3 * sin(t * 10.0)
+		draw_line(a, b, Color(0, 0, 0, 0.6), 11.0)
+		draw_line(a, b, col, 6.0)
+		draw_line(a, b, Color(1, 1, 1, 0.7), 2.0)
+	# başlık ve ışıklar
+	draw_rect(Rect2(30, 64, 330, 30), Color("#1a1320"))
+	draw_rect(Rect2(30, 64, 330, 30), Color("#6b4a3a"), false, 2.0)
+	for i in 8:
+		var on := false
+		if reel == "spinning":
+			on = int(t * 14.0) % 8 == i or int(t * 14.0 + 4) % 8 == i
+		elif reel == "pending" and lines.size() > 0:
+			on = int(t * 6.0) % 2 == i % 2
 		else:
-			var parts: Array = []
-			for g in groups:
-				parts.append("%s · %s" % [dice_label(g), CLS[g.cls].name])
-			var col: Color = CLS[groups[0].cls].color.lightened(0.35)
-			txt(Vector2(30, ry), "  +  ".join(parts), 18, col, 1, 360, 3)
-	elif dice_state == "rolling":
-		txt(Vector2(30, ry), "Zarlar yuvarlanıyor...", 16, C_DIM, 1, 360, 2)
-	else:
-		txt(Vector2(30, ry), "3 aynı = robot   4 = +1 nadirlik   5 = +2", 13, C_DIM, 1, 360, 2)
-	if dice_lucky and dice_state != "idle":
-		txt(Vector2(30, ry + 20), "ŞANSLI ATIŞ! Robot +1 nadirlik", 13, C_GOLD.lightened(0.2 + 0.2 * sin(t * 8.0)), 1, 360, 2)
-	elif dice_state == "pending":
-		var info := "Tutmak istediğin zarlara tıkla: KİLİTLE"
-		if press_left > 0:
-			info += "  ·  Sağ tık: PRES (%d)" % press_left
-		txt(Vector2(30, ry + 20), info, 12, C_DIM, 1, 360)
-	# yeniden at
-	var rb_can := reroll_block() == ""
-	var rc := dice_reroll_cost()
-	var free_n: int = kicks_left + spare_rerolls
-	var rlab := "YENİDEN AT"
-	if dice_state == "pending":
-		if rc == 0:
-			rlab = "YENİDEN AT  ·  bedava ×%d" % free_n
-		elif rc > 0:
-			rlab = "YENİDEN AT  ·  %d hurda" % rc
-		else:
-			rlab = "YENİDEN ATIŞ KALMADI"
-	button("dice_reroll", REROLL_BTN, rlab, rb_can and modal == "", Color("#8a5a2a"), 14,
-		"Kilitli olmayan zarları tekrar at. (R)\nHer atışta %d bedava; sonra %d hurda (en fazla %d)." % [kicks_free, KICK_COST, DICE_PAID_MAX])
+			on = int(t * 1.5) % 8 == i
+		var bp := Vector2(42 + i * 44, 79)
+		if i == 0 or i == 7:
+			draw_circle(bp, 5, C_GOLD if on else Color("#5a4418"))
+	txt(Vector2(30, 86), "HURDA MAKİNESİ", 18, C_GOLD, 1, 330, 3)
+	if press_left > 0:
+		txt(Vector2(300, 108), "PRES %d" % press_left, 11, C_RED, 0, -1, 2)
+		add_tip(Rect2(296, 96, 60, 16), "Hidrolik Pres: sonuç gelince tabloda en az 2 kez görünen bir sembole tıkla, hepsi ezilip yenilenir.")
+	if reel == "pending" and press_left > 0:
+		var rc := reel_cell_at(mouse)
+		if rc.x >= 0 and sym_count(grid[rc.x][rc.y]) >= 2:
+			for c2 in 3:
+				for r2 in 3:
+					if grid[c2][r2] == grid[rc.x][rc.y]:
+						draw_rect(Rect2(REEL_O + Vector2(c2 * RCELL + 4, r2 * RCELL + 4), Vector2(RCELL - 8, RCELL - 8)), Color(1, 0.3, 0.2, 0.35))
+			tip = "PRES: bu sembolün %d kopyası ezilip yenilenir." % sym_count(grid[rc.x][rc.y])
+	# tekme
+	for c in 3:
+		var kr := Rect2(REEL_O.x + c * RCELL + 6, 410, RCELL - 12, 28)
+		var can := reel == "pending" and (kicks_left > 0 or gold >= KICK_COST)
+		var lab := "TEKME ×%d" % kicks_left if kicks_left > 0 else "TEKME %dh" % KICK_COST
+		button("kick:%d" % c, kr, lab, can and modal == "", Color("#8a5a2a"), 13,
+			"Bu sütunu bir aşağı kaydır: alttaki sembol düşer, tepeye yenisi gelir. (Kısayol: %d)\nBedava tekme: %d. Sonrası %d hurda." % [c + 1, kicks_left, KICK_COST])
 	# ana düğme
-	if dice_state == "pending":
-		var n := groups.size()
-		var lab2 := "TOPLA: %d robot" % n if n > 0 else "TOPLA (üçlü yok, %%30 iade)"
+	var sb := Rect2(REEL_O.x - 4, 446, RCELL * 3 + 8, 34)
+	if reel == "pending":
+		var n := lines.size()
+		var lab2 := "TOPLA: %d robot" % n if n > 0 else "TOPLA (hat yok, %%30 iade)"
 		if n > bench_free():
 			lab2 = "TOPLA (%d sığar, raf dolu!)" % bench_free()
-		button("spin", DICE_BTN, lab2, modal == "", Color("#2f9e5a") if n > 0 else Color("#5a6078"), 17, "Çıkan robotları rafa al. (Boşluk)")
-	elif dice_state == "rolling":
-		button("spin", DICE_BTN, "DURDUR", modal == "", Color("#8a4a2a"), 17, "Zarları hemen durdur. (Boşluk)")
+		button("spin", sb, lab2, modal == "", Color("#2f9e5a") if n > 0 else Color("#5a6078"), 17, "Çıkan robotları rafa al. (Boşluk)")
+	elif reel == "spinning":
+		button("spin", sb, "DURDUR", modal == "", Color("#8a4a2a"), 17, "Makaraları hemen durdur. (Boşluk)")
 	else:
 		var blk := spin_block()
-		var lab3 := "AT  ·  %d hurda  ·  %d/%d" % [spin_cost(), spins_total() - spins_used, spins_total()]
+		var lab3 := "ÇEVİR  ·  %d hurda  ·  %d/%d" % [spin_cost(), spins_total() - spins_used, spins_total()]
 		if spins_used >= spins_total():
 			lab3 = "HAK BİTTİ"
-		button("spin", DICE_BTN, lab3, blk == "" and modal == "", Color("#d0482f"), 18,
-			(blk if blk != "" else "Zarları at. (Boşluk)\nAynı sınıftan 3 zar = o sınıftan robot. 4'lü +1, 5'li +2 nadirlik."))
+		button("spin", sb, lab3, blk == "" and modal == "", Color("#d0482f"), 18,
+			(blk if blk != "" else "Makineyi çevir. (Boşluk)\nBir hatta aynı 3 sembol gelirse o sınıftan robot çıkar. 8 hat var: 3 yatay, 3 dikey, 2 çapraz."))
+	draw_lever()
 
 
-func draw_die(i: int, in_group: Dictionary) -> void:
-	var home := die_home(i)
-	var rolling: bool = dice_state == "rolling" and dice_t[i] > 0.0
-	var face: int = dice_vis[i] if rolling else dice[i]
-	var off := Vector2.ZERO
-	var rot := 0.0
-	var sc := Vector2.ONE
-	if rolling:
-		var tt: float = dice_t[i]
-		off = Vector2(sin(tt * 23.0 + i) * 7.0, -absf(sin(tt * 17.0)) * 22.0 * minf(1.0, tt * 2.5))
-		rot = tt * 11.0 + i
-	else:
-		var dl: float = dice_land[i]
-		if dl < 0.5:
-			var k := exp(-dl * 9.0)
-			sc = Vector2(1.0 + 0.14 * k, 1.0 - 0.14 * k)
-	var locked: bool = dice_lock[i] and dice_state == "pending"
-	if locked:
-		off.y -= 6.0
-	var hover := dice_state == "pending" and die_rect(i).has_point(mouse) and modal == ""
-	var dim := dice_state == "pending" and not in_group.is_empty() and not in_group.has(i) and not locked
-	# gölge
-	ellipse(home + Vector2(0, DIE * 0.5 + 4), DIE * 0.42, 6, Color(0, 0, 0, 0.45))
-	draw_set_transform(home + off, rot, sc)
-	var h := DIE * 0.5
-	var r := Rect2(-h, -h, DIE, DIE)
-	var base: Color = Color("#5a3a8a") if face == JOKER else CLS[face].color
-	draw_rect(r.grow(2), Color("#120e18"))
-	draw_rect(r, base.darkened(0.45))
-	draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.55)), base.darkened(0.25))
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), base.lightened(0.3))
-	draw_rect(Rect2(r.position, Vector2(4, r.size.y)), base.lightened(0.12))
-	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 4), Vector2(r.size.x, 4)), base.darkened(0.65))
-	var inset := r.grow(-7)
-	draw_rect(inset, Color(0, 0, 0, 0.28))
-	for c in [Vector2(-h + 5, -h + 5), Vector2(h - 7, -h + 5), Vector2(-h + 5, h - 7), Vector2(h - 7, h - 7)]:
-		draw_rect(Rect2(c, Vector2(2, 2)), base.lightened(0.45))
-	if face == JOKER:
-		var js := (DIE - 24.0) / tex_joker.get_width()
-		draw_texture_rect(tex_joker, Rect2(-tex_joker.get_size() * js * 0.5, tex_joker.get_size() * js), false)
-	else:
-		var tex: Texture2D = tex_robot[face]
-		var ts := (DIE - 14.0) / maxf(tex.get_width(), tex.get_height())
-		var tsz := tex.get_size() * ts
-		draw_texture_rect(tex, Rect2(Vector2(-tsz.x * 0.5, h - 8 - tsz.y), tsz), false, Color(1, 1, 1, 0.75) if rolling else Color.WHITE)
-	if dim:
-		draw_rect(r.grow(2), Color(0, 0, 0, 0.5))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var rr := Rect2(home + off - Vector2(h, h), Vector2(DIE, DIE))
-	if in_group.has(i):
-		var gc: Color = CLS[in_group[i]].color.lightened(0.4)
-		draw_rect(rr.grow(4 + 2 * sin(t * 9.0)), Color(gc, 0.85), false, 3.0)
-	if locked:
-		draw_rect(rr.grow(3), C_GOLD, false, 3.0)
-		var lp := rr.position + Vector2(DIE - 14, -8)
-		draw_rect(Rect2(lp, Vector2(18, 14)), Color("#1a1320"))
-		draw_rect(Rect2(lp + Vector2(2, 5), Vector2(14, 8)), C_GOLD)
-		draw_arc(lp + Vector2(9, 5), 4.5, PI, TAU, 8, C_GOLD, 2.0)
-	elif hover:
-		draw_rect(rr.grow(3), Color(1, 1, 1, 0.6), false, 2.0)
-	if dice_lucky and dice_state != "idle":
-		draw_rect(rr.grow(6), Color(C_GOLD, 0.25 + 0.15 * sin(t * 6.0 + i)), false, 2.0)
-	if hover:
-		var keyn := i + 1
-		tip = "%s zarı — tıkla: %s (kısayol %d)" % ["Joker" if face == JOKER else CLS[face].name, "kilidi aç" if dice_lock[i] else "KİLİTLE", keyn]
-		if press_left > 0:
-			tip += "\nSağ tık: PRES — bu yüzü gösteren tüm zarları bedava yeniden at."
+func draw_lever() -> void:
+	var base := Vector2(392, 300)
+	var top := Vector2(392, 152 + 128 * lever)
+	draw_rect(Rect2(378, 284, 28, 44), Color("#1a1320"))
+	draw_rect(Rect2(380, 286, 24, 40), Color("#6b4a3a"))
+	draw_rect(Rect2(380, 286, 24, 3), Color("#8a6a4a"))
+	draw_line(base, top, Color("#16121f"), 8.0)
+	draw_line(base, top, Color("#a9b3cc"), 4.0)
+	draw_line(base + Vector2(-1, 0), top + Vector2(-1, 0), Color("#e4e9f2"), 1.0)
+	draw_circle(top, 12, Color("#16121f"))
+	draw_circle(top, 10, C_RED)
+	draw_circle(top + Vector2(-3, -3), 3.5, Color(1, 0.75, 0.75))
+	var can := reel == "idle" and spin_block() == "" and modal == "" and state == "prep"
+	var lr := Rect2(370, 136, 40, 196)
+	hits.append({"r": lr, "id": "lever", "en": can})
+	if lr.has_point(mouse) and can:
+		tip = "Kolu çek! (%d hurda)" % spin_cost()
 
 
 func draw_symbol(sym: int, r: Rect2, blur: bool, k := 1.0) -> void:
@@ -403,7 +386,7 @@ func draw_info() -> void:
 		selected = null
 	if r == null:
 		txt(Vector2(24, 520), "NASIL OYNANIR", 15, C_GOLD, 0, -1, 2)
-		var help := "• Zarları at. Aynı sınıftan 3 zar gelirse o sınıftan robot çıkar (4'lü, 5'li daha nadir).\n• Tutmak istediğin zarları kilitle, kalanları YENİDEN AT.\n• Robotu rafından sahaya sürükle. Sağ tık = hızlı yerleştir.\n• Bir robotu diğerinin üstüne bırak = EM: seviye atlar, Sv.3'te terfi eder.\n• Robotlar savaşta enerji toplar ve YETENEK kullanır."
+		var help := "• Kolu çevir. Aynı sembolden 3'ü yan yana, alt alta ya da çapraz gelirse o sınıftan robot çıkar.\n• TEKME ile bir sütunu kaydırıp hattı tamamla.\n• Robotu rafından sahaya sürükle. Sağ tık = hızlı yerleştir.\n• Bir robotu diğerinin üstüne bırak = EM: seviye atlar, Sv.3'te terfi eder.\n• Robotlar savaşta enerji toplar ve YETENEK kullanır."
 		wraptext(Vector2(24, 542), help, 372, 13, C_TEXT)
 		return
 	var s: Dictionary = calc(r) if state != "battle" or r.loc != "field" else r.s
