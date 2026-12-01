@@ -7,7 +7,8 @@ HURDA HATTI — slot makineli robot arena roguelite'ı
 TEMEL OYUN
 - Kolu çek (ya da ÇEVİR): 3x3 makinede 8 hat var. Aynı 3 sembol = o sınıftan robot.
 - TEKME: bir sütunu aşağı kaydır. TOPLA: robotlar makineden rafa uçar.
-- Raftan sahaya sürükle (sağ tık = hızlı yerleştir). Robotu robotun üstüne bırak = EM.
+- Raftan sahaya sürükle (sağ tık = hızlı yerleştir). E = EMME MODU: açıkken robotu robotun üstüne bırak = EM
+  (kapalıyken yer değiştirir). KİLİT ve RAFTAKİLERİ EM düğmeleri sahanın altında.
 - ARENA: savaş başlayınca düşman ordusu sağ yarıya iner, iki ordu çarpışır. Robotların
   hepsi düşerse reaktör hasar alır (en fazla %45), koşu sürer. Reaktör 0 = koşu biter.
   Son dalga (20) en fazla 3 kez denenir.
@@ -27,7 +28,7 @@ DERİNLİK
 - Elit özellikleri: Hızlı, Zırhlı, Yenilenen, Kalkanlı.
 - Atölye: çekirdeklerle kalıcı geliştirmeler. İlk koşuda adım adım rehber.
 
-KISAYOLLAR: Boşluk çevir/topla/durdur · 1-2-3 tekme · Enter savaş · F hız · M ses · Esc menü
+KISAYOLLAR: Boşluk çevir/topla/durdur · 1-2-3 tekme · E emme modu · Enter savaş · F hız · M ses · Esc menü
 
 TEST: --path . -- --autotest  (bot oynar, dalga sonuçlarını konsola yazar)
 Yazı tipi: Pixelify Sans (SIL Open Font License, fonts/OFL.txt)

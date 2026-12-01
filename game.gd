@@ -67,6 +67,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
+		if a == "--absorbtest":
+			absorb_test()
+			state = "menu"
+			get_tree().quit()
+			return
 		if a == "--skilltest":
 			skill_test()
 			state = "menu"
@@ -130,6 +135,7 @@ func _process(delta: float) -> void:
 		auto_step()
 		return
 	upd_reels(delta)
+	upd_absorb(delta)
 	var fdt := delta
 	if state == "battle" and modal == "":
 		if hitstop > 0.0:

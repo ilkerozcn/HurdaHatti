@@ -9,7 +9,7 @@ func shot_driver() -> void:
 	shot_wait -= 1
 	if shot_wait > 0:
 		return
-	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2"]
+	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull"]
 	if shot_step > 0 and shot_step <= names.size():
 		get_viewport().get_texture().get_image().save_png(shot_dir + "/" + names[shot_step - 1] + ".png")
 	match shot_step:
@@ -64,6 +64,14 @@ func shot_driver() -> void:
 						r.branch = k % 2
 					k += 1
 			items_owned["mines"] = 1
+			# emme modu açık, bir robot kilitli, raftan sahaya bir emme animasyonu yarı yolda
+			absorb_mode = true
+			var bench_r: Array = robots.filter(func(x): return x.loc == "bench")
+			if bench_r.size() >= 2:
+				bench_r[0].lock = true
+				start_absorb(bench_r[1], big)
+				absorbing[-1].dur = 9.0
+				absorbing[-1].t = 3.8
 			shot_wait = 40
 		5:
 			wave = 13
@@ -100,9 +108,108 @@ func shot_driver() -> void:
 		13:
 			state = "select"
 			shot_wait = 10
+		14:
+			# modül yuvası dolu seçimi
+			state = "prep"
+			var tb := new_robot(2, 1)
+			tb.mods = {0: 2, 3: 1}
+			modal = "modfull"
+			modal_data = {"b": tb, "m": 4, "conv": 2}
+			shot_wait = 10
 		_:
 			get_tree().quit()
 	shot_step += 1
+
+
+# ================================================================ ABSORBTEST
+func absorb_test() -> void:
+	# Emme akışını senaryo senaryo dener; her satır GEÇTİ ya da KALDI yazar.
+	muted = true
+	var fails := 0
+	var checks := []
+	new_run()
+	robots.clear()
+	var a := new_robot(1, 0)
+	a.slot = 0
+	robots.append(a)
+	var b := new_robot(2, 0)
+	b.loc = "field"
+	b.cell = Vector2i(1, 3)
+	robots.append(b)
+	# 1) mod kapalı: üstüne bırakmak yer değiştirir, kimse yok olmaz
+	absorb_mode = false
+	drop_on(a, b)
+	checks.append(["mod kapalı → yer değiştirme", a.loc == "field" and b.loc == "bench" and robots.size() == 2])
+	# 2) mod açık: animasyonlu emme
+	absorb_mode = true
+	drop_on(b, a)
+	checks.append(["emme animasyonu başladı", absorbing.size() == 1 and not robots.has(b)])
+	for i in 60:
+		upd_absorb(1.0 / 30.0)
+	checks.append(["animasyon bitince emildi (Sv arttı)", absorbing.is_empty() and lvl(a) > 1 and a.absorbed.has(2)])
+	# 3) kilit: kilitli robot emilemez
+	var c := new_robot(3, 0)
+	c.slot = 1
+	c.lock = true
+	robots.append(c)
+	drop_on(c, a)
+	checks.append(["kilitli robot emilmedi", robots.has(c) and absorbing.is_empty()])
+	# 4) raftakileri em: kilitliyi atlar
+	for k in 3:
+		var d := new_robot(4, 0)
+		d.slot = 2 + k
+		robots.append(d)
+	absorb_all(a)
+	var paused_on_promo := false
+	for i in 400:
+		if modal == "branch":
+			# terfi ekranı açılınca sıra beklemeli; seçimden sonra devam etmeli
+			paused_on_promo = absorbing.is_empty()
+			pick_branch(0)
+		upd_absorb(1.0 / 30.0)
+	var bench_left: Array = robots.filter(func(x): return x.loc == "bench")
+	checks.append(["raftakileri em: 3 robot emildi, kilitli kaldı", bench_left.size() == 1 and bench_left[0] == c])
+	checks.append(["raftakileri em: terfi ekranında bekledi, seçimden sonra devam etti", paused_on_promo])
+	# 5) modül yuvası dolu → seçim ekranı, değiştir
+	modal = ""
+	var f := new_robot(5, 0)
+	f.loc = "field"
+	f.cell = Vector2i(0, 0)
+	f.mods = {0: 1}
+	robots.append(f)
+	var g := new_robot(6, 0)
+	g.slot = 5
+	robots.append(g)
+	start_absorb(g, f)
+	for i in 60:
+		upd_absorb(1.0 / 30.0)
+	checks.append(["yuva dolu → seçim ekranı açıldı", modal == "modfull"])
+	mod_choose(0)
+	checks.append(["modül değiştirildi (Kalkan modülü söküldü, Topçu modülü takıldı)", f.mods.has(6) and not f.mods.has(0) and modal != "modfull"])
+	# 6) seviyeye çevirme
+	var h := new_robot(7, 0)
+	h.slot = 5
+	robots.append(h)
+	var xp0: int = f.xp
+	start_absorb(h, f)
+	for i in 60:
+		upd_absorb(1.0 / 30.0)
+	if modal == "modfull":
+		mod_choose(-1)
+	checks.append(["seviyeye çevirme: emme + çevirme puanı eklendi", f.xp == xp0 + melt_gain(h) + mod_conv_gain(h)])
+	# 7) savaş başlarken bekleyen animasyon bitirilir
+	modal = ""
+	var j := new_robot(8, 0)
+	j.slot = 5
+	robots.append(j)
+	start_absorb(j, f)
+	finish_absorbs()
+	checks.append(["savaş öncesi bekleyen emme tamamlandı", absorbing.is_empty() and not robots.has(j)])
+	for ch in checks:
+		print("%s  %s" % ["GEÇTİ" if ch[1] else "KALDI", ch[0]])
+		if not ch[1]:
+			fails += 1
+	print("ABSORBTEST BİTTİ: %d/%d geçti" % [checks.size() - fails, checks.size()])
 
 
 # ================================================================ SKILLTEST

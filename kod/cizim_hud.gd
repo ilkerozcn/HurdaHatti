@@ -103,7 +103,7 @@ func draw_tutorial() -> void:
 			if wave < 2:
 				return
 			target = Rect2(GRID_O, Vector2(GCOLS * CELL, GROWS * CELL))
-			msg = "EMME: Bir robotu sürükleyip başka bir robotun üstüne bırak. Alttaki onu emer, seviye atlar. Sv.3'te terfi!"
+			msg = "EMME: E tuşuyla (ya da sahanın altındaki düğmeyle) EMME MODU'nu aç, sonra bir robotu başka bir robotun üstüne bırak. Alttaki onu emer, seviye atlar. Sv.3'te terfi!"
 		5:
 			target = Rect2(1076, 622, 90, 78)
 			msg = "PAZAR her dalga yenilenir. Fazla hurdanı eşyalara harca!"
@@ -386,7 +386,7 @@ func draw_info() -> void:
 		selected = null
 	if r == null:
 		txt(Vector2(24, 520), "NASIL OYNANIR", 15, C_GOLD, 0, -1, 2)
-		var help := "• Kolu çevir. Aynı sembolden 3'ü yan yana, alt alta ya da çapraz gelirse o sınıftan robot çıkar.\n• TEKME ile bir sütunu kaydırıp hattı tamamla.\n• Robotu rafından sahaya sürükle. Sağ tık = hızlı yerleştir.\n• Bir robotu diğerinin üstüne bırak = EM: seviye atlar, Sv.3'te terfi eder.\n• Robotlar savaşta enerji toplar ve YETENEK kullanır."
+		var help := "• Kolu çevir. Aynı sembolden 3'ü yan yana, alt alta ya da çapraz gelirse o sınıftan robot çıkar.\n• TEKME ile bir sütunu kaydırıp hattı tamamla.\n• Robotu rafından sahaya sürükle. Sağ tık = hızlı yerleştir.\n• E: EMME MODU. Açıkken robotu diğerinin üstüne bırak = EM (kapalıyken yer değiştirir).\n• Robotlar savaşta enerji toplar ve YETENEK kullanır."
 		wraptext(Vector2(24, 542), help, 372, 13, C_TEXT)
 		return
 	var s: Dictionary = calc(r) if state != "battle" or r.loc != "field" else r.s

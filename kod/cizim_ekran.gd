@@ -42,6 +42,8 @@ func _draw() -> void:
 				draw_chip_modal()
 			"branch":
 				draw_branch_modal()
+			"modfull":
+				draw_modfull_modal()
 			"pause":
 				draw_pause()
 			"help":
@@ -64,6 +66,8 @@ func draw_game() -> void:
 	draw_slot()
 	draw_info()
 	draw_top()
+	draw_absorb_bar()
+	draw_absorbs()
 	if dragging and drag != null:
 		var p := mouse
 		var c := cell_at(p)
@@ -74,14 +78,19 @@ func draw_game() -> void:
 		elif si >= 0:
 			other = robot_at_slot(si)
 		if other != null and other != drag:
-			tip = melt_preview(drag, other)
+			if absorb_mode_on():
+				tip = melt_preview(drag, other)
+				if other.get("lock", false) or drag.get("lock", false):
+					tip = "Kilitli robot emilemez."
+			else:
+				tip = "YER DEĞİŞTİR\n(Emmek için E ile EMME MODU'nu aç)"
 		elif BIN.has_point(p):
 			tip = "SAT: +%d hurda" % sell_value(drag)
 		draw_robot(drag, p + Vector2(0, -4), 2.0, 0.85, false)
 	if banner_t > 0.0:
 		var a := clampf(banner_t / 0.5, 0.0, 1.0)
 		var w := font_body.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40
-		var r := Rect2(FIELD.get_center().x - w * 0.5, FIELD.end.y - 52, w, 38)
+		var r := Rect2(FIELD.get_center().x - w * 0.5, FIELD.end.y - 86, w, 38)
 		draw_rect(r, Color(0.05, 0.06, 0.1, 0.85 * a))
 		draw_rect(r, Color(banner_col, a), false, 2.0)
 		txt(Vector2(r.position.x, r.position.y + 26), banner, 20, Color(banner_col, a), 1, r.size.x, 3)
@@ -178,6 +187,20 @@ func draw_branch_modal() -> void:
 		button("branch:%d" % i, Rect2(r.position.x + 40, r.end.y - 50, r.size.x - 80, 36), "HİBRİTLEŞ" if hyb else "BU YOLU SEÇ", true, bcol, 15)
 
 
+func draw_modfull_modal() -> void:
+	var d = modal_data
+	var b: Dictionary = d.b
+	var r := Rect2(390, 170, 500, 360)
+	card(r, C_BLUE)
+	txt(Vector2(r.position.x, r.position.y + 44), "MODÜL YUVASI DOLU", 28, C_BLUE, 1, r.size.x, 4)
+	wraptext(Vector2(r.position.x + 30, r.position.y + 70), "%s yeni bir modül getirdi: %s I (%s).\nBirini sök ve yerine tak, ya da modülü bu robotun emme seviyesine çevir." % [rname(b), MODS[d.m][0], MODS[d.m][1]], r.size.x - 60, 14, C_TEXT)
+	var y := r.position.y + 140
+	for k in b.mods:
+		button("modrep:%d" % int(k), Rect2(r.position.x + 40, y, r.size.x - 80, 34), "%s %s  →  sök, %s I tak" % [MODS[k][0], roman(b.mods[k]), MODS[d.m][0]], true, Color("#2f5a8a"), 14, MODS[k][1])
+		y += 40
+	button("modconv", Rect2(r.position.x + 40, r.end.y - 54, r.size.x - 80, 38), "SEVİYEYE ÇEVİR  ·  +%d Sv" % int(d.conv), true, Color("#b8862a"), 16)
+
+
 func draw_pause() -> void:
 	var r := Rect2(440, 190, 400, 320)
 	panel(r, C_PANEL, C_EDGE)
@@ -269,7 +292,7 @@ func draw_help() -> void:
 • Her dalgada 6 çevirme hakkın var. Maliyet her seferinde artar: 10 → 15 → 20 → 25 → 30 → 35.
 • TEKME: Sonuç gelince bir sütunu bir aşağı kaydırabilirsin. Alttaki sembol düşer, tepeye yenisi gelir. Dalga başına 1 bedava, sonra 8 hurda. TOPLA'ya basınca robotlar rafa gelir.
 • Robotları raftan sahadaki ızgaraya sürükle. Sağ tık: hızlı yerleştir / rafa al. Saha limiti var.
-• EMME: Bir robotu diğerinin üstüne bırak. Alttaki robot onu emer: EMME SEVİYESİ artar (Sv.1-10, her seviye güç) ve emilen robotun sınıf modülünü alır (aynı modül V'e kadar güçlenir). Modül yuvası nadirliğe bağlı: Paslı 1 … Plazma 5.
+• EMME: E tuşuyla EMME MODU'nu aç ve bir robotu diğerinin üstüne bırak (mod kapalıyken sadece yer değiştirirler; raf dolunca mod kendiliğinden açılır). Alttaki robot onu emer: EMME SEVİYESİ artar (Sv.1-10, her seviye güç) ve emilen robotun sınıf modülünü alır (aynı modül V'e kadar güçlenir). Modül yuvası nadirliğe bağlı: Paslı 1 … Plazma 5. Yuva doluysa birini sökersin ya da yeni modülü seviyeye çevirirsin. KİLİT: kilitli robot emilemez ve satılamaz. RAFTAKİLERİ EM: seçili robot raftakileri sırayla emer.
 • TERFİ: Sv.3'te yol seçersin: sınıfın iki dalından biri, ya da başka sınıftan robot emdiysen en çok emdiğin sınıftan gelen HİBRİT (ör. Tesla emen Kalkan → Şoklu Kalkan). Sv.7'de son formuna yükselir, yeteneği güçlenir, ikinci özellik kazanır.
 • YETENEK: Robotlar saldırdıkça ve hasar aldıkça mavi enerji barı dolar; dolunca yeteneğini kendiliğinden kullanır.
 • MARKALAR: Sahada aynı markadan 2/4/6 robot olunca bonus açılır.
@@ -285,7 +308,7 @@ SAVAŞ
 • Elit düşmanlar (8. dalgadan sonra) Hızlı, Zırhlı, Yenilenen ya da Kalkanlı olabilir. Kaynakçı düşmanları onarır, Bölünen ölünce ikiye ayrılır.
 • Koşu bitince ÇEKİRDEK kazanırsın. Atölye'de kalıcı geliştirmeler alırsın. Yeni sektörler ve tehlike seviyeleri ilerledikçe açılır.
 
-KISAYOLLAR: Boşluk = çevir/topla/durdur   1-2-3 = tekme   Enter = savaş   F = hız   M = ses   Esc = menü"""
+KISAYOLLAR: Boşluk = çevir/topla/durdur   1-2-3 = tekme   E = emme modu   Enter = savaş   F = hız   M = ses   Esc = menü"""
 	wraptext(Vector2(r.position.x + 30, r.position.y + 80), s, r.size.x - 60, 14, C_TEXT)
 	button("close", Rect2(r.get_center().x - 90, r.end.y - 56, 180, 40), "KAPAT", true, Color("#3a4360"), 16)
 

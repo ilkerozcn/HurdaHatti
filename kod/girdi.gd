@@ -33,6 +33,9 @@ func _input(event: InputEvent) -> void:
 							return
 					var r = robot_under(p)
 					if r != null:
+						finish_absorbs()
+						if not robots.has(r):
+							return
 						drag = r
 						drag_from = p
 						dragging = false
@@ -91,6 +94,10 @@ func _input(event: InputEvent) -> void:
 						quick_stop()
 					else:
 						spin()
+			KEY_E:
+				if state == "prep" and modal == "":
+					absorb_mode = not absorb_mode
+					sfx("click")
 			KEY_ENTER, KEY_KP_ENTER:
 				if state == "prep" and modal == "":
 					start_wave()
@@ -111,6 +118,9 @@ func on_button(id: String) -> void:
 	sfx("click")
 	if id.begins_with("chip:"):
 		take_chip(modal_data[int(id.substr(5))])
+		return
+	if id.begins_with("modrep:"):
+		mod_choose(int(id.substr(7)))
 		return
 	if id.begins_with("branch:"):
 		pick_branch(int(id.substr(7)))
@@ -165,6 +175,16 @@ func on_button(id: String) -> void:
 				write_save()
 		"reroll":
 			reroll_shop()
+		"absorb_mode":
+			absorb_mode = not absorb_mode
+		"lock":
+			if selected != null:
+				selected.lock = not selected.get("lock", false)
+		"absorb_all":
+			if selected != null:
+				absorb_all(selected)
+		"modconv":
+			mod_choose(-1)
 		"dng-":
 			danger = maxi(0, danger - 1)
 		"dng+":

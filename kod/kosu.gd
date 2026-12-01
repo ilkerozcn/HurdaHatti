@@ -7,6 +7,8 @@ extends "res://kod/pazar.gd"
 # ================================================================ RUN FLOW
 func new_run() -> void:
 	robots.clear()
+	absorbing.clear()
+	absorb_queue.clear()
 	enemies.clear()
 	shots.clear()
 	fx.clear()
@@ -167,6 +169,7 @@ func start_wave() -> void:
 			return
 	drag = null
 	dragging = false
+	finish_absorbs()
 	update_brands()
 	for r in robots:
 		if r.loc == "field":

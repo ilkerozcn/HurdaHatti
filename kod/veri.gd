@@ -27,6 +27,7 @@ const ARMY_COL_GAP := 46.0
 const ARMY_BUDGET := 0.55      # eski akış bütçesinin oranı (hepsi birden geldikleri için daha az düşman)
 const ARMY_HP := 1.45          # buna karşılık daha dayanıklı
 const ARMY_DMG := 1.25
+const ABSORB_TIME := 0.6       # emme animasyonu süresi (sn)
 const FINAL_TRIES := 3         # son dalga en fazla bu kadar denenir
 const OVERTIME_AT := 45.0      # bu saniyeden sonra "aşırı ısınma": hasar her 10 sn'de ×1.5
 const LINES := [

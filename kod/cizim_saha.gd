@@ -345,6 +345,54 @@ func robot_frame(r: Dictionary, battle: bool) -> int:
 	return idle
 
 
+func draw_lock_icon(p: Vector2, alpha := 1.0) -> void:
+	draw_rect(Rect2(p + Vector2(-1, -1), Vector2(14, 12)), Color(0.05, 0.05, 0.08, 0.9 * alpha))
+	draw_rect(Rect2(p + Vector2(1, 4), Vector2(10, 7)), Color(C_GOLD, alpha))
+	draw_arc(p + Vector2(6, 4), 3.5, PI, TAU, 8, Color(C_GOLD, alpha), 2.0)
+	draw_rect(Rect2(p + Vector2(5, 6), Vector2(2, 3)), Color(0.2, 0.15, 0.05, alpha))
+
+
+func draw_absorbs() -> void:
+	# emilen robot sarmal çizerek hedefe akar, küçülür, sınıf renginde iz bırakır
+	for an in absorbing:
+		var k: float = clampf(an.t / an.dur, 0.0, 1.0)
+		var col: Color = CLS[an.a.cls].color
+		for i in 6:
+			var kk := maxf(0.0, k - i * 0.04)
+			draw_circle(absorb_pos(an, kk), 7.0 - i, Color(col.lightened(0.3), 0.55 - i * 0.08))
+		var pos := absorb_pos(an, k)
+		var sc := lerpf(2.0, 0.4, k * k)
+		spr_feet(rtex(an.a, 14 if k > 0.5 else 0), pos + Vector2(0, 12 * sc), Vector2(sc, sc), k * TAU * 1.5, Color(1, 1, 1, 1.0 - k * 0.5))
+		var tp := robot_screen_pos(an.b)
+		draw_arc(tp, 26.0 + 8.0 * sin(k * PI), 0, TAU, 24, Color(col, 0.4 + 0.4 * k), 3.0)
+
+
+func draw_absorb_bar() -> void:
+	# hazırlıkta saha altında: EMME MODU, KİLİT, RAFTAKİLERİ EM
+	if state != "prep":
+		return
+	var on := absorb_mode_on()
+	var auto := on and not absorb_mode
+	var mr := Rect2(426, 580, 178, 24)
+	var lab := "EMME MODU: %s (E)" % ("AÇIK" if on else "KAPALI")
+	if auto:
+		lab = "EMME MODU: AÇIK (raf dolu)"
+	button("absorb_mode", mr, lab, modal == "", Color("#b8862a") if on else Color("#3a4360"), 12,
+		"Açıkken bir robotu diğerinin üstüne bırakmak onu EMDİRİR (alttaki güçlenir).\nKapalıyken sadece yer değiştirirler. Raf dolunca kendiliğinden açılır. (E)")
+	if on:
+		draw_rect(mr.grow(2 + sin(t * 6.0)), Color(C_GOLD, 0.5), false, 2.0)
+	if selected != null and robots.has(selected):
+		var lk: bool = selected.get("lock", false)
+		button("lock", Rect2(610, 580, 96, 24), "KİLİDİ AÇ" if lk else "KİLİTLE", modal == "", Color("#5a4a2a") if lk else Color("#3a4360"), 12,
+			"Kilitli robot emilemez ve satılamaz.")
+		var n := 0
+		for r in robots:
+			if r != selected and r.loc == "bench" and not r.get("lock", false):
+				n += 1
+		button("absorb_all", Rect2(712, 580, 170, 24), "RAFTAKİLERİ EM (%d)" % n, n > 0 and modal == "" and absorbing.is_empty(), Color("#7a3a8a"), 12,
+			"Seçili robot raftaki tüm kilitsiz robotları sırayla emer.\nModül yuvası dolarsa yeni modüller seviyeye çevrilir.")
+
+
 func lvl_badge(p: Vector2, r: Dictionary, alpha := 1.0) -> void:
 	# emme seviyesi rozeti; terfi edenler altın, hibritler aşı renginde kenarlı
 	var lv := lvl(r)
@@ -413,6 +461,8 @@ func draw_robot(r: Dictionary, p: Vector2, sc: float, alpha: float, battle: bool
 	draw_rect(Rect2(p + Vector2(-24, 14), Vector2(6, 6)), Color(0, 0, 0, alpha))
 	draw_rect(Rect2(p + Vector2(-23, 15), Vector2(4, 4)), Color(BRANDS[r.brand][1], alpha))
 	lvl_badge(p + Vector2(0, -56 if battle else (-36 if r.star < 3 else -40)), r, alpha)
+	if r.get("lock", false) and not battle:
+		draw_lock_icon(p + Vector2(16, 8), alpha)
 	if battle:
 		var hpw := 32.0
 		var frac: float = clampf(r.hp / r.s.hp, 0.0, 1.0)

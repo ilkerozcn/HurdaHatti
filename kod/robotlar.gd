@@ -14,7 +14,7 @@ func new_robot(cls: int, rar: int) -> Dictionary:
 		"flash": 0.0, "tgt": null, "aura": 1.0, "lunge": 0.0, "s": {}, "born": t, "dmg_total": 0.0, "moving": false,
 		"energy": 0.0, "skill_t": 0.0, "skill_act": "", "skill_tick": 0.0, "cast_t": 0.0, "od_t": 0.0, "od_amt": 0.0,
 		"inv_t": 0.0, "loot_t": 0.0, "refl_t": 0.0, "evo_t": 0.0, "atk_t": 0.0, "aim": false, "jam": false, "frozen_t": 0.0, "build_cd": 1.5,
-		"absorbed": {}, "inf": -1,
+		"absorbed": {}, "inf": -1, "lock": false,
 	}
 	next_id += 1
 	return r
@@ -386,7 +386,7 @@ func melt_preview(a: Dictionary, b: Dictionary) -> String:
 	elif b.mods.size() < b.rar + 1:
 		s += ", yeni modül: %s I" % MODS[m][0]
 	else:
-		s += " (modül yuvası dolu)"
+		s += "\n(modül yuvası dolu: değiştir ya da +%d Sv'ye çevir)" % mod_conv_gain(a)
 	if b.star == 1 and nl >= PROMO1_LV:
 		s += "\nTERFİ! Yol seçeceksin."
 		if a.cls != b.cls or hybrid_of(b) >= 0:
@@ -400,28 +400,149 @@ func melt_preview(a: Dictionary, b: Dictionary) -> String:
 	return s
 
 
-func melt(a: Dictionary, b: Dictionary) -> void:
+func mod_conv_gain(a: Dictionary) -> int:
+	# yuva doluyken modülü seviyeye çevirmenin değeri
+	return 1 + int(a.rar)
+
+
+func melt(a: Dictionary, b: Dictionary, auto_conv := true) -> void:
+	# anında emme (bot, testler ve animasyon sonu bunu kullanır)
+	robots.erase(a)
+	melt_apply(a, b, auto_conv)
+
+
+func melt_apply(a: Dictionary, b: Dictionary, auto_conv: bool) -> void:
 	var g := melt_gain(a)
 	b.xp += g
 	b.absorbed[a.cls] = int(b.absorbed.get(a.cls, 0)) + g
 	var m: int = a.cls
+	var need_choice := false
 	if b.mods.has(m):
 		b.mods[m] = mini(5, b.mods[m] + 1)
 	elif b.mods.size() < b.rar + 1:
 		b.mods[m] = 1
-	robots.erase(a)
+	elif auto_conv:
+		b.xp += mod_conv_gain(a)
+	else:
+		need_choice = true
 	if selected == a:
 		selected = b
 	selected = b
 	var p := robot_screen_pos(b)
 	add_ring(p, CLS[a.cls].color, 46.0)
-	for i in 12:
-		add_part(p, CLS[a.cls].color, 140.0)
-	add_text(p + Vector2(0, -30), "Sv.%d" % lvl(b), C_GOLD, 16)
+	for i in 16:
+		add_part(p, CLS[a.cls].color if i % 3 != 0 else C_GOLD, 160.0)
+	b.evo_t = maxf(b.evo_t, 0.35)
+	add_text(p + Vector2(0, -34), "Sv.%d" % lvl(b), C_GOLD, 18)
 	sfx("melt")
 	if tut_step == 4:
 		tut_step = 5
+	if need_choice:
+		# modül yuvası dolu: oyuncu seçecek (değiştir ya da seviyeye çevir)
+		modal = "modfull"
+		modal_data = {"b": b, "m": m, "conv": mod_conv_gain(a)}
+		return
 	check_star(b)
+
+
+func mod_choose(rep_key: int) -> void:
+	# rep_key >= 0: o modülü çıkar, yenisini koy; -1: seviyeye çevir
+	var d = modal_data
+	modal = ""
+	modal_data = null
+	if d == null:
+		return
+	var b: Dictionary = d.b
+	if rep_key >= 0 and b.mods.has(rep_key):
+		b.mods.erase(rep_key)
+		b.mods[d.m] = 1
+		show_banner("%s takıldı (%s söküldü)" % [MODS[d.m][0], MODS[rep_key][0]], C_BLUE)
+	else:
+		b.xp += int(d.conv)
+		show_banner("Modül seviyeye çevrildi: +%d Sv" % int(d.conv), C_GOLD)
+	sfx("coin")
+	check_star(b)
+
+
+# ---------------------------------------------------------------- EMME MODU & ANİMASYON
+func absorb_mode_on() -> bool:
+	# raf dolunca mod kendiliğinden açılır
+	return absorb_mode or bench_free() <= 0
+
+
+func start_absorb(a: Dictionary, b: Dictionary) -> void:
+	if a.get("lock", false):
+		show_banner("Kilitli robot emilemez.", C_RED)
+		sfx("bad")
+		return
+	var p0 := robot_screen_pos(a)
+	robots.erase(a)
+	if selected == a:
+		selected = b
+	absorbing.append({"a": a, "b": b, "t": 0.0, "dur": ABSORB_TIME, "p0": p0})
+	sfx("lever")
+
+
+func upd_absorb(delta: float) -> void:
+	if absorbing.is_empty():
+		if not absorb_queue.is_empty() and modal == "":
+			var nx = absorb_queue.pop_front()
+			if robots.has(nx.a) and robots.has(nx.b):
+				start_absorb(nx.a, nx.b)
+				absorbing[-1].dur = ABSORB_TIME * 0.6
+				absorbing[-1]["auto"] = true
+		return
+	for an in absorbing:
+		an.t += delta
+		if int(an.t * 40.0) % 2 == 0:
+			var k: float = clampf(an.t / an.dur, 0.0, 1.0)
+			var pos: Vector2 = absorb_pos(an, k)
+			add_part(pos, CLS[an.a.cls].color, 40.0)
+	var done: Array = absorbing.filter(func(x): return x.t >= x.dur)
+	absorbing = absorbing.filter(func(x): return x.t < x.dur)
+	for an in done:
+		melt_apply(an.a, an.b, an.get("auto", false))
+
+
+func absorb_pos(an: Dictionary, k: float) -> Vector2:
+	# hedefe sarmal çizerek akan yol
+	var p1 := robot_screen_pos(an.b)
+	var e := k * k * (3.0 - 2.0 * k)
+	var side: Vector2 = (p1 - an.p0).orthogonal().normalized() * 60.0 * sin(k * PI) * (1.0 - k)
+	return an.p0.lerp(p1, e) + side + Vector2(0, -50.0 * sin(k * PI))
+
+
+func finish_absorbs() -> void:
+	# bekleyen animasyonları anında bitir (savaş başlarken, yeni sürüklemede)
+	var all := absorbing.duplicate()
+	absorbing.clear()
+	for an in all:
+		melt_apply(an.a, an.b, true)
+	absorb_queue.clear()
+
+
+func absorb_all(b: Dictionary) -> void:
+	# raftaki kilitsiz robotlar sırayla hedefe emilir
+	absorb_queue.clear()
+	for r in robots:
+		if r != b and r.loc == "bench" and not r.get("lock", false):
+			absorb_queue.append({"a": r, "b": b})
+	if absorb_queue.is_empty():
+		show_banner("Rafta emilecek kilitsiz robot yok.", C_DIM)
+
+
+func swap_robots(a: Dictionary, b: Dictionary) -> void:
+	# emme modu kapalıyken üstüne bırakmak = yer değiştirmek
+	var la: String = a.loc
+	var ca: Vector2i = a.cell
+	var sa: int = a.slot
+	a.loc = b.loc
+	a.cell = b.cell
+	a.slot = b.slot
+	b.loc = la
+	b.cell = ca
+	b.slot = sa
+	sfx("click")
 
 
 func check_star(b: Dictionary) -> void:
@@ -513,7 +634,7 @@ func drop(r: Dictionary, p: Vector2) -> void:
 		if o == r:
 			return
 		if o != null:
-			melt(r, o)
+			drop_on(r, o)
 			return
 		deploy(r, c)
 		return
@@ -523,12 +644,23 @@ func drop(r: Dictionary, p: Vector2) -> void:
 		if o2 == r:
 			return
 		if o2 != null:
-			melt(r, o2)
+			drop_on(r, o2)
 			return
 		to_bench(r, si)
 		return
 	if BIN.has_point(p):
+		if r.get("lock", false):
+			show_banner("Kilitli robot satılamaz. Önce kilidi aç.", C_RED)
+			sfx("bad")
+			return
 		sell(r)
+
+
+func drop_on(r: Dictionary, o: Dictionary) -> void:
+	if absorb_mode_on():
+		start_absorb(r, o)
+	else:
+		swap_robots(r, o)
 
 
 # ================================================================ YETENEKLER
