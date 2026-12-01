@@ -1,0 +1,34 @@
+HURDA HATTI — slot makineli robot savunma roguelite'ı
+
+ÇALIŞTIRMA
+1. Godot 4.7 ile project.godot dosyasını aç (Import) ve F5'e bas.
+   Komut satırından: Godot_v4.7.2-stable_win64.exe --path "bu klasör"
+
+TEMEL OYUN
+- Kolu çek (ya da ÇEVİR): 3x3 makinede 8 hat var. Aynı 3 sembol = o sınıftan robot.
+- TEKME: bir sütunu aşağı kaydır. TOPLA: robotlar makineden rafa uçar.
+- Raftan sahaya sürükle (sağ tık = hızlı yerleştir). Robotu robotun üstüne bırak = ERİT.
+- EVRİM: 2★ dal seçimi (yeni görünüş + yeni yetenek), 3★ son form (daha güçlü yetenek, altın hatlı tasarım).
+- YETENEK: enerji barı dolunca otomatik kullanılır. 18 farklı yetenek.
+- 6 sınıf, 5 nadirlik, 3 marka sinerjisi, 18 çip.
+
+DERİNLİK
+- PAZAR: her dalga 4 teklif (sınıf güçlendirmeleri, Cila, Eğitim Çipi, mayınlar, reaktör...).
+- OLAYLAR: 2, 4, 7, 11, 16. dalgalardan sonra seçim yapacağın rastgele olaylar.
+- 3 SEKTÖR: Hurdalık, Döküm Fabrikası (lav patlamaları), Buzul Deposu (yavaşlık, kar).
+- TEHLİKE 0-5: kazandıkça açılır, düşmanlar güçlenir, çekirdek ödülü artar.
+- Yeni düşmanlar: Kaynakçı (düşman onarır), Bölünen (ölünce ikiye ayrılır).
+- Elit özellikleri: Hızlı, Zırhlı, Yenilenen, Kalkanlı.
+- Atölye: çekirdeklerle kalıcı geliştirmeler. İlk koşuda adım adım rehber.
+
+KISAYOLLAR: Boşluk çevir/topla/durdur · 1-2-3 tekme · Enter savaş · F hız · M ses · Esc menü
+
+TEST: --path . -- --autotest  (bot oynar, dalga sonuçlarını konsola yazar)
+Yazı tipi: Pixelify Sans (SIL Open Font License, fonts/OFL.txt)
+Eski deneme _eski klasöründe duruyor (Godot onu yok sayar).
+
+YENİ (son güncelleme)
+- 3 yeni dost sınıf: Topçu (havan), Mühendis (taret/mayın), Dron Ustası (dronlar). Atölye'den lisansla açılır.
+- KADRO: Yeni koşu ekranında makineye girecek 6 sınıfı seç.
+- 8 yeni düşman: Sinsi, Bozucu, Koçbaşı, Sıçrayan, Kalkan Jeneratörü, Kovan, Magma Yürüyen (Döküm), Buz Yürüyen (Buzul).
+- Temalı dalgalar, boss öfke aşaması, yeni düşmanlar için YENİ uyarısı, ana menüde KODEKS.

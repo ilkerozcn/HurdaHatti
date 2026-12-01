@@ -1,0 +1,36 @@
+HURDA HATTI | Pixel art masaüstü prototipi
+
+1. ZIP'i bir klasöre çıkar.
+2. Godot 4.x'in standart sürümünde Import ile project.godot dosyasını aç.
+3. F5 ile ana sahneyi aç ve Oyuna başla düğmesine bas.
+
+Esc oyun sırasında ana menüyü açıp savaşı duraklatır. Devam et
+veya tekrar Esc ile kaldığın yerden oynayabilirsin.
+
+Her dalga öncesinde sınıf ve nadirlik düğmelerine tıklayarak iki d20 at.
+Her sonuç hemen görünür, iki atış tamamlanınca yeni robot gelir.
+Zar düğmelerinden biriyle seçtiğin zarı dalga başına bir kez tekrar atabilirsin.
+Sağ üstteki yeni robotu arenaya sürükle. Hazırlıkta diğer robotları da
+taşıyabilirsin. Kırmızı halka geçersiz bir konumu gösterir.
+Dalgayı başlatınca robotlar ortadaki reaktörü otomatik savunur.
+
+Turuncu oklar o dalgada açılacak düşman girişlerini gösterir. Mavi
+platformlar üzerindeki robota +45 atış menzili verir. Robota tıklayarak
+menzilini ve modülünü görebilirsin.
+
+Dalga başına bir modülü enerji harcamadan takabilirsin. Arenadaki robotu
+ve bir modülü seç, gösterilen etkiyi oku ve Tak düğmesine bas. Robotun
+bir yuvası var. Yeni modül eskisinin yerini alır.
+Kalan iki modülden birini saklarsan diğeri 2 enerjiye dönüşür.
+Enerjiyi reaktörü onarmak veya robot becerisi açmak için kullanırsın.
+
+Bir düğmenin üzerine gelerek hazırlık panelinde açıklamasını okuyabilirsin.
+Farklı sınıftaki robotlar yakın durduğunda her biri +2 atış hasarı alır.
+Yeşil ✦ hasar bağını, altın ◆ Zırhlı bağını gösterir. İki yakın Zırhlı
+dalga başında toplam 8 siper ekler. Bonuslar robot başına bir kez işler.
+Dalga bitiminde 2 enerji kazanırsın. Bir robotu seçip 3 enerji harcayarak
+ona koşu boyunca kalacak kendi sınıf becerisini açabilirsin.
+
+Windows EXE üretmek için Godot'ta kullandığın sürüme ait Export Templates
+paketini yükle. Project > Export > Windows Desktop > Export Project
+seç. Windows Desktop ön ayarı proje içinde hazırdır.

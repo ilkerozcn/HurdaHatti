@@ -1,0 +1,5 @@
+# Godot önbelleği
+.godot/
+# Export çıktıları
+*.exe
+*.pck
