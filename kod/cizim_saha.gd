@@ -1,0 +1,506 @@
+extends "res://kod/savas.gd"
+# =====================================================================
+#  HURDA HATTI — ÇİZİM: SAHA
+#  Saha, robotlar, düşmanlar, raf ve ışık katmanı.
+# =====================================================================
+
+# ================================================================ GLOW (additive ışık katmanı)
+func _draw_glow() -> void:
+	if modal != "" or not (state == "prep" or state == "battle"):
+		return
+	var o := shake_off
+	var pulse := 0.5 + 0.5 * sin(t * 3.0)
+	var low := reactor_hp / reactor_max < 0.35
+	if low:
+		gl(REACTOR + o, 150.0, Color(1.0, 0.15, 0.1, 0.25 + 0.2 * sin(t * 8.0)))
+	else:
+		gl(REACTOR + o, 130.0 + pulse * 14.0, Color(0.2, 0.6, 1.0, 0.32))
+	gl(REACTOR + o, 40.0, Color(0.6, 0.95, 1.0, 0.5))
+	if reactor_flash > 0.0:
+		gl(REACTOR + o, 100.0, Color(1.0, 0.3, 0.2, 0.7))
+	for i in 4:
+		gl(Vector2(FIELD.end.x - 4, FIELD.position.y + 70 + i * 140) + o, 80.0, Color(1.0, 0.35, 0.1, 0.13 + 0.06 * sin(t * 2.0 + i)))
+	for s_ in shots:
+		gl(s_.pos + o, 18.0, Color(s_.col, 0.6))
+	for f in fx:
+		var a: float = f.t / f.t0
+		match f.k:
+			"ring":
+				gl(f.p + o, f.r * 1.7, Color(f.col, 0.55 * a))
+			"bolt":
+				for pt in f.pts:
+					gl(pt + o, 40.0, Color(0.7, 0.5, 1.0, 0.7 * a))
+			"beam":
+				gl((f.a + f.b) * 0.5 + o, 44.0, Color(f.col, 0.35 * a))
+			"laser":
+				for k in 6:
+					gl(f.a.lerp(f.b, k / 5.0) + o, 30.0, Color(f.col, 0.4 * a))
+			"pillar":
+				glow_node.draw_rect(Rect2(f.p.x - 18 * a, f.p.y - 260, 36 * a, 260), Color(f.col, 0.3 * a))
+				gl(f.p, 70.0, Color(f.col, 0.7 * a))
+	for r in robots:
+		if r.loc != "field" or t < r.born or (state == "battle" and not r.alive):
+			continue
+		var rp := robot_screen_pos(r) + o
+		if r.rar >= 3:
+			gl(rp + Vector2(0, 18), 38.0, Color(rar_color(r.rar), 0.3 + 0.1 * pulse))
+		if r.cls == 3:
+			gl(rp + Vector2(15, -18), 16.0 + (10.0 if r.lunge > 0.0 and state == "battle" else 0.0), Color(0.5, 0.9, 1.0, 0.55))
+		if state == "battle" and (r.cast_t > 0.0 or r.skill_t > 0.0):
+			gl(rp, 50.0, Color(CLS[r.cls].color.lightened(0.3), 0.45))
+		if r.evo_t > 0.0:
+			gl(rp, 80.0 * r.evo_t, Color(1.0, 0.85, 0.4, 0.8 * r.evo_t))
+		if state == "battle" and r.lunge > 0.0 and r.cls == 1:
+			gl(rp + Vector2(26, -2), 26.0, Color(1.0, 0.8, 0.3, 0.9))
+	for e in enemies:
+		if e.elite:
+			gl(e.pos + o, 44.0, Color(1.0, 0.75, 0.2, 0.25))
+		if e.boss:
+			gl(e.pos + o + Vector2(-10, -30), 70.0, Color(1.0, 0.2, 0.1, 0.3))
+	for z in zones:
+		gl(z.p + o, z.r * 1.3, Color(z.col, 0.3 * clampf(z.t / z.t0, 0.0, 1.0)))
+	for m in minions:
+		if m.kind == "drone":
+			gl(m.p + o, 16.0, Color(1.0, 0.4, 0.7, 0.45))
+		elif m.boost_t > 0.0:
+			gl(m.p + o, 26.0, Color(1.0, 0.85, 0.3, 0.5))
+	for m in mines:
+		if not m.used and fmod(t * 3.0 + m.p.x, 1.0) < 0.5:
+			gl(m.p + o, 14.0, Color(1.0, 0.1, 0.1, 0.7))
+	if sector == 1:
+		for v in vents:
+			var w := 0.35 + 0.15 * sin(t * 2.0 + v.p.x)
+			if state == "battle" and v.t < 1.4:
+				w = 0.6 + 0.4 * sin(t * 22.0)
+			gl(v.p + o, 60.0, Color(1.0, 0.4, 0.1, w))
+	if reel == "pending":
+		for L in lines:
+			for p in LINES[L.i]:
+				gl(REEL_O + Vector2(p.x * RCELL + RCELL * 0.5, p.y * RCELL + RCELL * 0.5), 64.0, Color(CLS[L.cls].color, 0.25))
+	gl(Vector2(392, 152 + 128 * lever), 22.0, Color(1.0, 0.3, 0.3, 0.45))
+
+
+# ================================================================ DRAW
+# ---------------------------------------------------------------- FIELD
+func draw_field() -> void:
+	cur_off = shake_off
+	draw_set_transform(cur_off)
+	draw_texture_rect(floor_tex, FIELD, false)
+	for pr in PROPS:
+		var ptex: Texture2D = tex_props[pr[0]]
+		spr_feet(ptex, Vector2(pr[1], pr[2]), Vector2(2, 2), 0.0, Color(0.85, 0.85, 0.9) if sector != 2 else Color(0.75, 0.85, 1.0))
+	if sector == 1:
+		for v in vents:
+			ellipse(v.p, 30, 14, Color("#1a0a06"))
+			ellipse(v.p, 24, 10, Color("#5a1a08"))
+			var hot := 0.5 + 0.3 * sin(t * 3.0 + v.p.x)
+			if state == "battle" and v.t < 1.4:
+				hot = 0.7 + 0.3 * sin(t * 25.0)
+			ellipse(v.p, 16, 6, Color(1.0, 0.45, 0.1, hot))
+			ellipse(v.p + Vector2(-3, -1), 7, 3, Color(1.0, 0.85, 0.3, hot))
+	# spawn kapısı
+	var gx := FIELD.end.x - 14
+	draw_rect(Rect2(gx, FIELD.position.y, 14, FIELD.size.y), Color("#1a0c08"))
+	for i in 15:
+		var yy := FIELD.position.y + fmod(i * 40.0 + t * 26.0, FIELD.size.y)
+		draw_rect(Rect2(gx + 2, yy, 10, minf(18.0, FIELD.end.y - yy)), Color("#7a3a1a"))
+	# ızgara
+	var prep := state == "prep"
+	for cx in GCOLS:
+		for cy in GROWS:
+			var cr := Rect2(GRID_O + Vector2(cx * CELL, cy * CELL), Vector2(CELL, CELL)).grow(-3)
+			draw_rect(cr, Color(1, 1, 1, 0.045 if prep else 0.015))
+			if prep:
+				draw_rect(cr, Color(0.6, 0.8, 1.0, 0.12), false, 1.0)
+	if prep:
+		var gr := Rect2(GRID_O, Vector2(GCOLS * CELL, GROWS * CELL)).grow(2)
+		draw_rect(gr, Color(0.45, 0.75, 1.0, 0.25 + 0.1 * sin(t * 2.0)), false, 2.0)
+		txt(Vector2(gr.position.x, gr.position.y - 6), "YERLEŞİM ALANI", 11, Color(0.6, 0.8, 1.0, 0.7), 1, gr.size.x)
+		if dragging and drag != null:
+			var c := cell_at(mouse)
+			if c.x >= 0:
+				var o = robot_at_cell(c)
+				var cr2 := Rect2(GRID_O + Vector2(c.x * CELL, c.y * CELL), Vector2(CELL, CELL)).grow(-3)
+				var ok: bool = o != null or drag.loc == "field" or field_count() < field_limit
+				var hc := C_GOLD if o != null and o != drag else (C_GREEN if ok else C_RED)
+				draw_rect(cr2, Color(hc, 0.2))
+				draw_rect(cr2, hc, false, 2.0)
+		elif applying != null:
+			var ar = robot_under(mouse)
+			if ar != null and ar.loc == "field":
+				draw_rect(Rect2(GRID_O + Vector2(ar.cell.x * CELL, ar.cell.y * CELL), Vector2(CELL, CELL)).grow(-3), C_BLUE, false, 3.0)
+	# mayınlar & enkaz
+	for m in mines:
+		if not m.used:
+			ellipse(m.p, 8, 4, Color("#2a2a33"))
+			ellipse(m.p + Vector2(0, -1), 6, 3, Color("#4a4a55"))
+			draw_rect(Rect2(m.p - Vector2(1.5, 4), Vector2(3, 3)), C_RED if fmod(t * 3.0 + m.p.x, 1.0) < 0.5 else Color("#5a1a1a"))
+	for w in wrecks:
+		spr_feet(w.tex, w.p + Vector2(0, 22), Vector2(2, 1.4), w.rot, Color(0.22, 0.22, 0.28, 0.85))
+	for z in zones:
+		var za: float = clampf(z.t / z.t0, 0.0, 1.0)
+		ellipse(z.p, z.r, z.r * 0.45, Color(z.col, 0.2 * za + 0.06 * sin(t * 12.0 + z.p.x)))
+		ellipse(z.p, z.r * 0.6, z.r * 0.27, Color(z.col.lightened(0.3), 0.25 * za))
+	for m in minions:
+		if m.kind == "turret":
+			ellipse(m.p + Vector2(0, 8), 14, 4, Color(0, 0, 0, 0.4))
+			spr_feet(tex_props["turret"], m.p + Vector2(0, 8), Vector2(2, 2))
+			var bp: Vector2 = m.p + Vector2(0, -6)
+			var be: Vector2 = bp + Vector2(cos(m.ang), sin(m.ang)) * 13.0
+			draw_line(bp, be, Color("#16121f"), 6.0)
+			draw_line(bp, be, Color("#a9b3cc") if m.boost_t <= 0.0 else C_GOLD, 3.0)
+			var lf: float = clampf(m.life / 15.0, 0.0, 1.0)
+			draw_rect(Rect2(m.p + Vector2(-12, 12), Vector2(24 * lf, 2)), Color("#f0d24a"))
+	draw_reactor()
+	# menzil göstergesi
+	var hov = robot_under(mouse) if not dragging else drag
+	if hov != null and hov.loc == "field" and t >= hov.born:
+		var hs: Dictionary = calc(hov) if state != "battle" else hov.s
+		var hp_ := robot_screen_pos(hov) if not dragging else mouse
+		var rr: float = hs.range if CLS[hov.cls].kind == "ranged" else hs.leash
+		draw_circle(hp_, rr, Color(CLS[hov.cls].color, 0.07))
+		ellipse(hp_, rr, rr, Color(CLS[hov.cls].color, 0.5), false, 1.5)
+	# varlıklar (y sırası)
+	var drawables: Array = []
+	for r in robots:
+		if r.loc == "field" and (state != "battle" or r.alive) and not (dragging and r == drag):
+			drawables.append([robot_screen_pos(r).y, 0, r])
+	for e in enemies:
+		drawables.append([e.pos.y, 1, e])
+	drawables.sort_custom(func(a, b): return a[0] < b[0])
+	for d in drawables:
+		if d[1] == 0:
+			draw_robot(d[2], robot_screen_pos(d[2]), 2.0, 1.0, state == "battle")
+		else:
+			draw_enemy(d[2])
+	for s_ in shots:
+		var col: Color = s_.col
+		if s_.has("arc"):
+			if s_.t < 0.0:
+				continue
+			var kk: float = clampf(s_.t / s_.dur, 0.0, 1.0)
+			var gpos: Vector2 = s_.a.lerp(s_.b, kk)
+			ellipse(s_.b + Vector2(0, 6), s_.aoe * 0.6, s_.aoe * 0.22, Color(1, 0.5, 0.2, 0.25 * kk), false, 1.5)
+			ellipse(gpos + Vector2(0, 8), 5, 2, Color(0, 0, 0, 0.35))
+			draw_circle(s_.pos, 5, Color("#2a2a30"))
+			draw_circle(s_.pos + Vector2(-1, -1), 2, col)
+			continue
+		if s_.foe:
+			draw_circle(s_.pos, 5, Color(0, 0, 0, 0.5))
+			draw_circle(s_.pos, 4, col)
+			draw_circle(s_.pos, 2, Color(1, 1, 0.7))
+		else:
+			var tp: Vector2 = s_.tgt.pos if not s_.tgt.dead else s_.pos
+			var dir: Vector2 = (tp - s_.pos).normalized()
+			draw_line(s_.pos - dir * 16, s_.pos, Color(col, 0.35), 4)
+			draw_line(s_.pos - dir * 8, s_.pos, col, 3)
+			draw_line(s_.pos - dir * 3, s_.pos, Color.WHITE, 2)
+	for m in minions:
+		if m.kind == "drone":
+			var dt_: Texture2D = tex_props["drone_big" if m.big else "drone"]
+			var bob := sin(t * 10.0 + m.phase) * 2.0
+			ellipse(m.p + Vector2(0, 30), 7, 2, Color(0, 0, 0, 0.3))
+			spr(dt_, m.p + Vector2(0, bob), 2.0, Color(1, 1, 1, 0.7 if m.temp else 1.0))
+	for f in fx:
+		var a: float = f.t / f.t0
+		match f.k:
+			"part":
+				draw_rect(Rect2(f.p - Vector2(f.sz, f.sz) * 0.5, Vector2(f.sz, f.sz)), Color(f.col, minf(1.0, a * 1.5)))
+			"chunk":
+				var al := minf(1.0, f.t * 3.0)
+				draw_rect(Rect2(f.p - Vector2(f.sz, f.sz) * 0.5, Vector2(f.sz, f.sz)), Color(f.col, al))
+				draw_rect(Rect2(f.p - Vector2(f.sz, f.sz) * 0.5, Vector2(f.sz, 1)), Color(f.col.lightened(0.35), al))
+			"smoke":
+				draw_circle(f.p, f.sz * (2.2 - a), Color(0.28, 0.28, 0.32, a * 0.4))
+			"ring":
+				var rad: float = f.r * (1.0 - a * 0.7)
+				ellipse(f.p, rad, rad * 0.7, Color(f.col, a), false, 3.0)
+				ellipse(f.p, rad * 0.8, rad * 0.56, Color(1, 1, 1, a * 0.4), false, 1.0)
+			"bolt":
+				var pts: PackedVector2Array = f.pts
+				for i in range(pts.size() - 1):
+					var j := PackedVector2Array([pts[i]])
+					for k in range(1, 5):
+						var q: Vector2 = pts[i].lerp(pts[i + 1], float(k) / 5.0)
+						j.append(q + Vector2(rng.randf_range(-7, 7), rng.randf_range(-7, 7)))
+					j.append(pts[i + 1])
+					draw_polyline(j, Color(f.col, a * 0.5), 6.0)
+					draw_polyline(j, Color(1, 1, 1, a), 2.0)
+			"beam":
+				draw_line(f.a, f.b, Color(f.col, a * 0.5), 6.0)
+				draw_line(f.a, f.b, Color(1, 1, 1, a * 0.8), 2.0)
+			"pillar":
+				draw_rect(Rect2(f.p.x - 10 * a, f.p.y - 240, 20 * a, 240), Color(f.col, 0.3 * a))
+			"shard":
+				draw_set_transform(f.p + cur_off, f.rot, Vector2(f.sc, f.sc))
+				var rg: Rect2 = f.reg
+				draw_texture_rect_region(f.tex, Rect2(-rg.size * 0.5, rg.size), rg, Color(1, 1, 1, minf(1.0, f.t * 2.5)))
+				draw_set_transform(cur_off)
+			"smear":
+				var pts := PackedVector2Array()
+				for k in 9:
+					var ang := deg_to_rad(-75.0 + k * 15.0)
+					pts.append(f.p + Vector2(cos(ang), sin(ang)) * 22.0)
+				draw_polyline(pts, Color(f.col, a * 0.5), 7.0)
+				draw_polyline(pts, Color(1, 1, 1, a), 2.5)
+			"laser":
+				draw_line(f.a, f.b, Color(f.col, 0.45 * a), f.w * 2.0)
+				draw_line(f.a, f.b, Color(f.col, a), f.w)
+				draw_line(f.a, f.b, Color(1, 1, 1, a), maxf(1.0, f.w * 0.35))
+	for x in texts:
+		var age: float = 0.9 - x.t
+		var kk := 1.0 + maxf(0.0, 0.15 - age) / 0.15 * 0.8
+		txt(x.p - Vector2(60, 0), x.s, int(x.fs * kk), Color(x.col, minf(1.0, x.t * 2.0)), 1, 120.0, 3)
+	cur_off = Vector2.ZERO
+	draw_set_transform(Vector2.ZERO)
+	for d2 in dust:
+		if sector == 2:
+			draw_rect(Rect2(d2.p, Vector2(d2.s + 1, d2.s + 1)), Color(0.9, 0.95, 1.0, 0.55))
+		else:
+			draw_rect(Rect2(d2.p, Vector2(d2.s, d2.s)), Color(1, 0.9, 0.7, 0.07))
+	if sector == 2:
+		for i in 10:
+			draw_rect(Rect2(FIELD.position.x, FIELD.position.y + i * 3, FIELD.size.x, 3), Color(0.7, 0.85, 1.0, 0.09 - i * 0.009))
+	draw_rect(FIELD, C_EDGE, false, 2.0)
+	if state == "prep":
+		update_brands()
+	var by := FIELD.position.y + 10
+	for i in 3:
+		var n: int = brand_cnt[i]
+		var br := Rect2(FIELD.position.x + 8, by + i * 24, 150, 20)
+		var on := n >= 2
+		draw_rect(br, Color(BRANDS[i][1], 0.25 if on else 0.08))
+		draw_rect(Rect2(br.position, Vector2(4, 20)), BRANDS[i][1])
+		txt(br.position + Vector2(10, 15), "%s %d" % [BRANDS[i][0], n], 12, C_TEXT if on else C_DIM)
+		for k in 3:
+			var need: int = [2, 4, 6][k]
+			draw_rect(Rect2(br.end.x - 36 + k * 11, br.position.y + 6, 8, 8), BRANDS[i][1] if n >= need else Color(1, 1, 1, 0.15))
+		add_tip(br, "%s\nSahada 2 / 4 / 6 robot: %s +%%10 / +%%25 / +%%45%s" % [BRANDS[i][0], BRANDS[i][2], (" (4+: kritik +%10)" if i == 2 else "")])
+	if state == "prep":
+		draw_preview()
+
+
+func draw_reactor() -> void:
+	var low := reactor_hp / reactor_max < 0.35
+	ellipse(REACTOR + Vector2(0, 30), 50, 14, Color(0, 0, 0, 0.45))
+	for i in 3:
+		var a := t * (1.1 + i * 0.5) * (1.0 if i % 2 == 0 else -1.0) + i
+		var rr := 40.0 + i * 7.0
+		var col := Color(0.4, 0.85, 1.0, 0.55 - i * 0.13) if not low else Color(1.0, 0.35, 0.3, 0.6 - i * 0.13)
+		for k in 3:
+			var a0 := a + k * TAU / 3.0
+			draw_arc(REACTOR, rr, a0, a0 + 0.75, 10, col, 2.0)
+	spr(tex_reactor, REACTOR, 4.0, Color(3, 3, 3) if reactor_flash > 0.0 else Color.WHITE)
+	if reactor_flash > 0.0:
+		spr(tex_reactor, REACTOR, 4.0, Color(1, 0.4, 0.4, 0.6))
+	var fr := clampf(reactor_hp / reactor_max, 0.0, 1.0)
+	draw_arc(REACTOR, 34, -PI * 0.5, -PI * 0.5 + TAU * fr, 32, Color(C_GREEN if fr > 0.35 else C_RED, 0.8), 3.0)
+	add_tip(Rect2(REACTOR - Vector2(32, 32), Vector2(64, 64)), "REAKTÖR %d/%d\nDüşmanların hedefi. Canı sıfırlanırsa koşu biter." % [reactor_hp, reactor_max])
+
+
+func draw_preview() -> void:
+	var counts: Dictionary = preview.get("counts", {})
+	var seen: Array = save_data.get("seen", [])
+	var bx := FIELD.end.x - 214
+	var box := Rect2(bx, FIELD.position.y + 10, 202, 50 + counts.size() * 32)
+	draw_rect(box, Color(0.04, 0.05, 0.08, 0.82))
+	draw_rect(box, Color("#6b2a1a"), false, 2.0)
+	txt(box.position + Vector2(10, 19), "GELEN DÜŞMANLAR", 12, Color("#ff9a3c"))
+	var th: String = preview.get("theme", "Karışık")
+	if th != "Karışık":
+		txt(box.position + Vector2(10, 37), "Tema: " + th, 13, C_GOLD, 0, -1, 2)
+	else:
+		txt(box.position + Vector2(10, 37), "Karışık dalga", 12, C_DIM)
+	var y := box.position.y + 66
+	for k in counts:
+		var tex: Texture2D = tex_enemy[k]
+		var sc := 1.0 if tex.get_width() < 30 else 0.6
+		spr(tex, Vector2(bx + 24, y - 6), sc)
+		txt(Vector2(bx + 48, y), "%d × %s" % [counts[k], EN[k].name], 13, C_TEXT)
+		if not seen.has(k):
+			var nb := Rect2(box.end.x - 42, y - 13, 36, 15)
+			draw_rect(nb, C_RED)
+			txt(nb.position + Vector2(0, 12), "YENİ", 10, C_TEXT, 1, nb.size.x)
+		add_tip(Rect2(bx, y - 20, 202, 30), "%s\n%s" % [EN[k].name, EN[k].desc])
+		y += 32
+
+
+func robot_frame(r: Dictionary, battle: bool) -> int:
+	var idle := int(t * 5.0 + r.id * 0.7) % 4
+	if not battle:
+		return idle
+	if r.cast_t > 0.0 or r.skill_t > 0.0:
+		return 12 + int(t * 12.0) % 2
+	if r.flash > 0.0:
+		return 14
+	if r.atk_t > 0.0:
+		var k: float = 0.3 - r.atk_t
+		return 9 if k < 0.08 else (10 if k < 0.17 else 11)
+	if r.aim:
+		return 8
+	if r.moving:
+		return 4 + int(t * 11.0 + r.id) % 4
+	return idle
+
+
+func draw_robot(r: Dictionary, p: Vector2, sc: float, alpha: float, battle: bool) -> void:
+	var age: float = t - r.born
+	if age < 0.0:
+		return
+	var fr := robot_frame(r, battle)
+	var tex := rtex(r, fr)
+	var pop := 1.0
+	if age < 0.25:
+		pop = 0.4 + 0.6 * (age / 0.25) + sin(age / 0.25 * PI) * 0.35
+	if r.evo_t > 0.0:
+		pop *= 1.0 + sin(r.evo_t / 1.2 * PI) * 0.35
+	var br := sin(t * 3.0 + r.id) * 0.012
+	var sx := sc * (1.0 - br * 0.5) * pop
+	var sy := sc * (1.0 + br) * pop
+	var rot := 0.0
+	if battle:
+		if r.flash > 0.0:
+			sx *= 0.9
+			sy *= 1.08
+		if r.moving:
+			rot = sin(t * 16.0 + r.id) * 0.03
+		if r.skill_act in ["spin", "cyclone"] and r.skill_t > 0.0:
+			rot = t * 25.0
+	var feet := p + Vector2(0, 24)
+	var a2 := alpha * (0.45 if battle and r.inv_t > 0.0 else 1.0)
+	var tint := Color(0.65, 0.85, 1.35, a2) if battle and r.frozen_t > 0.0 else Color(1, 1, 1, a2)
+	ellipse(feet + Vector2(0, -2), 17, 5, Color(0, 0, 0, 0.4 * alpha))
+	ellipse(feet + Vector2(0, -2), 19, 6, Color(rar_color(r.rar), 0.85 * alpha), false, 2.0)
+	if selected == r:
+		ellipse(feet + Vector2(0, -2), 23, 8, Color(1, 1, 1, 0.6 + 0.3 * sin(t * 6.0)), false, 2.0)
+	if rot != 0.0 and r.skill_t > 0.0:
+		spr_feet(tex, feet + Vector2(0, -30) + Vector2(0, 30).rotated(rot), Vector2(sx, sy), rot, tint)
+	else:
+		spr_feet(tex, feet, Vector2(sx, sy), rot, tint)
+	if battle and r.jam:
+		for i in 3:
+			if fmod(t * 9.0 + i, 1.0) < 0.5:
+				draw_rect(Rect2(p + Vector2(-10 + i * 8, -52), Vector2(3, 3)), C_RED)
+	if (r.flash > 0.0 and battle) or r.evo_t > 0.0:
+		var wa := 0.85 if r.evo_t <= 0.0 else clampf(sin(r.evo_t / 1.2 * PI) * 1.2, 0.0, 1.0)
+		spr_feet(rtex_w(r, 14 if r.evo_t <= 0.0 else 0), feet, Vector2(sx, sy), rot, Color(1, 1, 1, wa))
+	draw_rect(Rect2(p + Vector2(-24, 14), Vector2(6, 6)), Color(0, 0, 0, alpha))
+	draw_rect(Rect2(p + Vector2(-23, 15), Vector2(4, 4)), Color(BRANDS[r.brand][1], alpha))
+	if r.star > 1:
+		stars(p + Vector2(0, -32 if r.star < 3 else -38), r.star, 1.6)
+	if battle:
+		var hpw := 32.0
+		var frac: float = clampf(r.hp / r.s.hp, 0.0, 1.0)
+		var hb := Rect2(p + Vector2(-hpw * 0.5, -46), Vector2(hpw, 4))
+		draw_rect(Rect2(hb.position - Vector2(1, 1), Vector2(hpw + 2, 9)), Color.BLACK)
+		draw_rect(Rect2(hb.position, Vector2(hpw * frac, 4)), C_GREEN if frac > 0.35 else C_RED)
+		draw_rect(Rect2(hb.position, Vector2(hpw * frac, 1)), Color(1, 1, 1, 0.4))
+		var en: float = clampf(r.energy / 100.0, 0.0, 1.0)
+		var ec := Color("#5fd8ff") if en < 1.0 else Color(1, 1, 1).lerp(Color("#5fd8ff"), 0.5 + 0.5 * sin(t * 12.0))
+		draw_rect(Rect2(hb.position + Vector2(0, 5), Vector2(hpw * en, 2)), ec)
+		if r.shield > 0.0:
+			draw_rect(Rect2(hb.position + Vector2(0, -3), Vector2(hpw * clampf(r.shield / r.s.hp, 0, 1), 2)), C_BLUE)
+
+
+func draw_enemy(e: Dictionary) -> void:
+	var tex: Texture2D = tex_enemy[e.type]
+	if not e.fly and not e.boss and e.stun_t <= 0.0 and e.atk_t <= 0.0 and int(e.walk * 0.9) % 2 == 1:
+		tex = tex_enemy_walk[e.type]
+	var p: Vector2 = e.pos
+	if e.atk_t > 0.0:
+		var ak: float = sin((0.22 - e.atk_t) / 0.22 * PI)
+		p += Vector2(-7.0 * ak, -2.0 * ak)
+	var h := tex.get_height() * 2.0
+	var lift := 0.0
+	if e.fly:
+		lift = -16.0 + sin(t * 6.0 + e.walk) * 3.0
+	lift += e.lift
+	if e.type == "jammer":
+		ellipse(p + Vector2(0, 10), 100, 40, Color(1, 0.2, 0.2, 0.06 + 0.04 * sin(t * 6.0)))
+		ellipse(p + Vector2(0, 10), 100, 40, Color(1, 0.3, 0.3, 0.25), false, 1.0)
+	var feet := p + Vector2(0, h * 0.5)
+	ellipse(feet + Vector2(0, -2), tex.get_width() * 0.8, 9.0 if e.boss else 4.0, Color(0, 0, 0, 0.4))
+	if e.elite:
+		ellipse(feet + Vector2(0, -2), tex.get_width() * 0.95, 7.0, Color(1.0, 0.8, 0.2, 0.5 + 0.3 * sin(t * 6.0)), false, 2.0)
+	var sc := Vector2(2, 2)
+	var rot := 0.0
+	if not e.fly:
+		rot = sin(e.walk * 1.3) * (0.04 if e.boss else 0.05)
+	if e.atk_t > 0.0:
+		rot = -0.15 * sin((0.22 - e.atk_t) / 0.22 * PI)
+	if e.flash > 0.0:
+		sc *= Vector2(1.18, 0.86)
+	var appear := clampf(e.age / 0.35, 0.0, 1.0)
+	sc *= 0.5 + 0.5 * appear
+	var mod := Color(1, 1, 1, appear)
+	if e.slow > 0.0:
+		mod = Color(0.65, 0.85, 1.3, appear)
+	if e.boss and e.phase == 2:
+		mod = Color(1.0, 0.55 + 0.15 * sin(t * 8.0), 0.55, appear)
+	if e.cloak:
+		mod.a = 0.14 + 0.06 * sin(t * 9.0 + e.walk)
+	spr_feet(tex, feet + Vector2(0, lift), sc, rot, mod)
+	if e.flash > 0.0:
+		spr_feet(tex_enemy_w[e.type], feet + Vector2(0, lift), sc, rot, Color(1, 1, 1, 0.85))
+	var top := feet.y - h - 8 + lift
+	if e.stun_t > 0.0:
+		for i in 3:
+			var ang := t * 6.0 + i * TAU / 3.0
+			draw_rect(Rect2(Vector2(p.x + cos(ang) * 12.0 - 2, top - 8 + sin(ang) * 4.0), Vector2(4, 4)), C_GOLD)
+	if (e.hp < e.maxhp or e.boss or e.elite) and not e.cloak:
+		var w := 90.0 if e.boss else 30.0
+		var hb := Rect2(p.x - w * 0.5, top, w, 7 if e.boss else 4)
+		draw_rect(hb.grow(1), Color.BLACK)
+		draw_rect(Rect2(hb.position, Vector2(w * clampf(e.hp / e.maxhp, 0, 1), hb.size.y)), C_GOLD if e.elite else Color("#ff9a3c"))
+		if e.shield > 0.0:
+			draw_rect(Rect2(hb.position + Vector2(0, -3), Vector2(w * clampf(e.shield / e.maxhp, 0, 1), 2)), C_BLUE)
+		if e.boss:
+			txt(Vector2(p.x - 80, top - 5), EN[e.type].name, 13, C_RED, 1, 160, 3)
+		elif e.elite and e.affix >= 0:
+			txt(Vector2(p.x - 50, top - 4), AFFIX[e.affix][0], 10, C_GOLD, 1, 100, 2)
+
+
+# ---------------------------------------------------------------- BENCH
+func draw_bench() -> void:
+	var area := Rect2(418, 610, 856, 102)
+	panel(area, Color("#171a26"), C_EDGE)
+	txt(Vector2(424, 628 - 12), "", 1)
+	for i in 8:
+		var r := slot_rect(i)
+		if i >= bench_cap:
+			draw_rect(r, Color(1, 1, 1, 0.02))
+			draw_rect(r, Color(1, 1, 1, 0.05), false, 1.0)
+			continue
+		var hl := dragging and r.has_point(mouse)
+		draw_rect(r, Color("#232838") if not hl else Color("#2f3850"))
+		draw_rect(r, Color("#3c4562") if not hl else C_GOLD, false, 2.0)
+		txt(r.position + Vector2(5, 14), str(i + 1), 10, C_DIM)
+	for rb in robots:
+		if rb.loc == "bench" and not (dragging and rb == drag):
+			draw_robot(rb, robot_screen_pos(rb) + Vector2(0, -2), 2.0, 1.0, false)
+			var sr := slot_rect(rb.slot)
+			txt(Vector2(sr.position.x, sr.end.y - 6), CLS[rb.cls].name, 11, rar_color(rb.rar), 1, sr.size.x, 2)
+	if state == "prep":
+		var unsold := 0
+		for o in shop_offers:
+			if not o.sold:
+				unsold += 1
+		button("market", Rect2(1076, 622, 90, 78), "PAZAR", modal == "" and applying == null, Color("#2f7a5a"), 17, "Eşya al: sınıf güçlendirmeleri, robot geliştirmeleri, reaktör onarımı... Her dalga yenilenir.")
+		if not shop_seen and unsold > 0:
+			var bx := Rect2(1136, 616, 36, 16)
+			draw_rect(bx, C_RED)
+			txt(bx.position + Vector2(0, 12), "YENİ", 10, C_TEXT, 1, 36)
+	else:
+		txt(Vector2(1082, 650), "RAF", 14, C_DIM)
+		txt(Vector2(1082, 670), "%d/%d" % [bench_count(), bench_cap], 12, C_DIM)
+	var hb := dragging and BIN.has_point(mouse)
+	draw_rect(BIN, Color("#3a1a1a") if not hb else Color("#6a2a2a"))
+	draw_rect(BIN, Color("#8a3a3a") if not hb else C_RED, false, 2.0)
+	# çöp kutusu çizimi
+	var bc := BIN.get_center() + Vector2(0, -8)
+	draw_rect(Rect2(bc - Vector2(16, 12), Vector2(32, 30)), Color("#6b7394"))
+	draw_rect(Rect2(bc - Vector2(20, 18), Vector2(40, 6)), Color("#a9b3cc"))
+	for k in 3:
+		draw_rect(Rect2(bc + Vector2(-10 + k * 8, -8), Vector2(3, 22)), Color("#3b3f5c"))
+	txt(Vector2(BIN.position.x, BIN.end.y - 8), "SAT", 13, C_TEXT, 1, BIN.size.x, 2)
+	add_tip(BIN, "Robotu buraya sürükleyerek hurdaya sat.")

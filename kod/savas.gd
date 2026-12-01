@@ -1,0 +1,314 @@
+extends "res://kod/yetenekler.gd"
+# =====================================================================
+#  HURDA HATTI — SAVAŞ
+#  Savaş simülasyonu ve robot yapay zekâsı.
+# =====================================================================
+
+# ================================================================ BATTLE
+func sim(dt: float) -> void:
+	wave_time += dt
+	if not queue.is_empty():
+		spawn_t -= dt
+		if spawn_t <= 0.0:
+			spawn_enemy(queue.pop_front())
+			spawn_t = spawn_gap * rng.randf_range(0.55, 1.45)
+	var alive_r: Array = []
+	for r in robots:
+		if r.loc == "field" and r.alive:
+			r.aura = 1.0
+			alive_r.append(r)
+	for r in alive_r:
+		if r.s.aura > 0.0:
+			for o in alive_r:
+				if o.pos.distance_to(r.pos) <= r.s.range:
+					o.aura = maxf(o.aura, 1.0 + r.s.aura)
+	for r in alive_r:
+		r.jam = false
+	for e in enemies:
+		if e.type == "jammer" and not e.dead:
+			for r in alive_r:
+				if r.pos.distance_to(e.pos) < 100.0:
+					r.jam = true
+	for r in alive_r:
+		if r.alive:
+			upd_robot(r, dt)
+	upd_minions(dt)
+	upd_zones(dt)
+	for e in enemies:
+		if not e.dead:
+			upd_enemy(e, dt, alive_r)
+	separate()
+	upd_shots(dt)
+	if sector == 1:
+		upd_vents(dt)
+	if chips.has("turret"):
+		turret_cd -= dt
+		if turret_cd <= 0.0:
+			turret_cd = 1.0
+			var best := 0.0
+			for r in alive_r:
+				best = maxf(best, r.s.atk)
+			var e = nearest_enemy(REACTOR, 300.0)
+			if e != null and best > 0.0:
+				shots.append({"pos": REACTOR + Vector2(0, -20), "tgt": e, "src": null, "dmg": best * 0.6, "spd": 520.0, "foe": false, "col": C_BLUE, "done": false})
+	enemies = enemies.filter(func(x): return not x.dead)
+	if reactor_hp <= 0.0:
+		reactor_hp = 0.0
+		end_run(false)
+		return
+	if queue.is_empty() and enemies.is_empty():
+		wave_cleared()
+
+
+func lob(r: Dictionary, e: Dictionary) -> void:
+	shell(r, e.pos + Vector2(-e.spd * 0.6, 0), 1.0, r.s.aoe, r.s.burn, 0.0)
+	r.lunge = 0.1
+	r.atk_t = 0.3
+	add_energy(r, 16.0)
+	sfx("shot")
+
+
+func upd_builder(r: Dictionary, dt: float) -> void:
+	r.build_cd -= dt
+	if r.build_cd > 0.0 or (enemies.is_empty() and queue.is_empty()):
+		return
+	var s: Dictionary = r.s
+	if s.mine_mode:
+		r.build_cd = s.mine_cd
+		var p := Vector2(rng.randf_range(860, 1180), clampf(r.pos.y + rng.randf_range(-150, 150), FIELD.position.y + 40, FIELD.end.y - 40))
+		mines.append({"p": p, "used": false, "dmg": s.atk * 3.0 * s.summon, "own": r})
+		fx.append({"k": "laser", "a": r.pos, "b": p, "t": 0.2, "t0": 0.2, "col": C_GOLD, "w": 2.0})
+		r.atk_t = 0.3
+		return
+	var have := 0
+	for m in minions:
+		if m.kind == "turret" and m.owner == r:
+			have += 1
+	if have >= s.turrets:
+		r.build_cd = 1.0
+		return
+	r.build_cd = 6.0
+	spawn_turret(r)
+
+
+func upd_summoner(r: Dictionary) -> void:
+	var have := 0
+	for m in minions:
+		if m.kind == "drone" and m.owner == r and not m.temp:
+			have += 1
+	while have < r.s.drones:
+		spawn_drone(r, false, 0.0)
+		have += 1
+
+
+func upd_minions(dt: float) -> void:
+	for m in minions:
+		var o: Dictionary = m.owner
+		if not o.alive or o.loc != "field":
+			m.dead = true
+			continue
+		if m.kind == "turret":
+			m.life -= dt
+			m.boost_t = maxf(0.0, m.boost_t - dt)
+			if m.life <= 0.0:
+				m.dead = true
+				add_ring(m.p, Color("#8a8a8a"), 20.0)
+				continue
+			m.cd -= dt
+			var e = target_for(m.p, 220.0)
+			if e != null:
+				m.ang = (e.pos - m.p).angle()
+				if m.cd <= 0.0:
+					m.cd = 0.55 if m.boost_t <= 0.0 else 0.25
+					shots.append({"pos": m.p + Vector2(cos(m.ang), sin(m.ang)) * 12.0 + Vector2(0, -8), "tgt": e, "src": o, "dmg": 0.0, "spd": 620.0, "foe": false, "col": Color("#ffe27a"), "done": false, "mult": 0.9 * o.s.summon})
+					add_energy(o, 3.0)
+		else:
+			if m.temp:
+				m.life -= dt
+				if m.life <= 0.0:
+					m.dead = true
+					continue
+			m.cd -= dt
+			var tg = m.tgt
+			if tg == null or tg.dead or tg.cloak or tg.pos.distance_to(o.pos) > o.s.range + 60.0:
+				tg = nearest_enemy(o.pos, o.s.range)
+				m.tgt = tg
+			var dest: Vector2
+			if tg != null:
+				dest = tg.pos + Vector2(0, -14)
+			else:
+				dest = o.pos + Vector2(cos(t * 2.0 + m.phase), sin(t * 2.0 + m.phase) * 0.5) * 30.0 + Vector2(0, -30)
+			var dv: Vector2 = dest - m.p
+			var sp := 200.0 if m.big else 270.0
+			if dv.length() > 3.0:
+				m.p += dv.normalized() * minf(dv.length(), sp * dt)
+				m.ang = dv.x
+			if tg != null and m.p.distance_to(tg.pos + Vector2(0, -14)) < 18.0 and m.cd <= 0.0:
+				m.cd = 1.0 / o.s.aspd
+				hit_enemy(tg, o, o.s.summon * (0.7 if m.temp else 1.0), false)
+				add_energy(o, 10.0 if m.big else 4.0)
+				add_part(tg.pos, Color("#ff6fb0"), 80.0)
+	minions = minions.filter(func(x): return not x.dead)
+
+
+func upd_robot(r: Dictionary, dt: float) -> void:
+	var s: Dictionary = r.s
+	if s.regen > 0.0:
+		r.hp = minf(s.hp, r.hp + s.hp * s.regen * dt)
+	r.flash = maxf(0.0, r.flash - dt)
+	r.lunge = maxf(0.0, r.lunge - dt)
+	r.cast_t = maxf(0.0, r.cast_t - dt)
+	r.atk_t = maxf(0.0, r.atk_t - dt)
+	r.aim = false
+	r.od_t = maxf(0.0, r.od_t - dt)
+	r.inv_t = maxf(0.0, r.inv_t - dt)
+	r.loot_t = maxf(0.0, r.loot_t - dt)
+	r.refl_t = maxf(0.0, r.refl_t - dt)
+	if upd_skill(r, dt):
+		return
+	if r.energy >= 100.0 and r.skill_t <= 0.0:
+		if cast_skill(r):
+			r.energy = 0.0
+			return
+	var aspd: float = s.aspd * r.aura
+	if r.od_t > 0.0:
+		aspd *= 1.0 + r.od_amt
+	if r.jam:
+		aspd *= 0.7
+	if r.frozen_t > 0.0:
+		r.frozen_t -= dt
+		aspd *= 0.5
+	if s.vanguard and wave_time < 6.0:
+		aspd *= 1.6
+	r.cd -= dt
+	var home := cell_center(r.cell)
+	var mvf := 0.85 if sector == 2 else 1.0
+	r.moving = false
+	if r.cls == 5:
+		if r.cd <= 0.0:
+			var hurt: Array = []
+			for o in robots:
+				if o.loc == "field" and o.alive and o.hp < o.s.hp - 1.0 and o.pos.distance_to(r.pos) <= s.range:
+					hurt.append(o)
+			if hurt.size() > 0:
+				hurt.sort_custom(func(a, b): return a.hp / a.s.hp < b.hp / b.s.hp)
+				for i in mini(s.htargets, hurt.size()):
+					var o = hurt[i]
+					var missing: float = o.s.hp - o.hp
+					var amt: float = s.heal
+					o.hp = minf(o.s.hp, o.hp + amt)
+					if s.hshield and amt > missing:
+						o.shield = minf(o.s.hp * 0.5, o.shield + (amt - missing) * 0.6)
+					fx.append({"k": "beam", "a": r.pos, "b": o.pos, "t": 0.25, "t0": 0.25, "col": C_GREEN})
+					add_text(o.pos + Vector2(0, -24), "+%d" % amt, C_GREEN, 12)
+				sfx("heal")
+				r.lunge = 0.2
+				r.atk_t = 0.3
+				add_energy(r, 20.0)
+				r.cd = 1.0 / aspd
+			else:
+				var e = target_for(r.pos, s.range)
+				if e != null:
+					fire(r, e)
+					r.cd = 1.0 / aspd
+		return
+	if r.cls == 7:
+		upd_builder(r, dt)
+	elif r.cls == 8:
+		upd_summoner(r)
+		return
+	if CLS[r.cls].kind == "ranged":
+		if r.cd < 0.16 and r.cd > 0.0:
+			r.aim = target_for(r.pos, s.range) != null
+		if r.cd <= 0.0:
+			var e = target_for(r.pos, s.range)
+			if e != null:
+				if r.cls == 3:
+					tesla(r, e)
+				elif r.cls == 6:
+					lob(r, e)
+				else:
+					fire(r, e)
+				r.cd = 1.0 / aspd
+		return
+	# yakın dövüş
+	var leash: float = s.leash if wave_time < 40.0 else 3000.0
+	var tgt = r.tgt
+	if tgt == null or tgt.dead or tgt.pos.distance_to(home) > leash + 50.0:
+		tgt = null
+		var bd: float = leash
+		for e in enemies:
+			if e.dead or e.cloak:
+				continue
+			var dh := home.distance_to(e.pos)
+			if dh <= leash:
+				var d: float = r.pos.distance_to(e.pos)
+				if d < bd:
+					bd = d
+					tgt = e
+		r.tgt = tgt
+	if tgt != null:
+		var d2: float = r.pos.distance_to(tgt.pos)
+		var reach: float = s.range + tgt.rad
+		r.aim = d2 <= reach + 6.0 and r.cd < 0.16
+		if d2 > reach:
+			r.pos += (tgt.pos - r.pos).normalized() * s.move * mvf * dt
+			r.moving = true
+		elif r.cd <= 0.0:
+			r.cd = 1.0 / aspd
+			r.lunge = 0.12
+			r.atk_t = 0.3
+			add_energy(r, 12.0)
+			fx.append({"k": "smear", "p": r.pos + Vector2(10, -8), "t": 0.14, "t0": 0.14, "col": CLS[r.cls].color.lightened(0.5)})
+			hit_enemy(tgt, r, 1.0, true)
+			if not tgt.boss and not tgt.dead:
+				tgt.pos += (tgt.pos - r.pos).normalized() * 7.0
+			sfx("hit")
+			if s.cleave > 0.0:
+				fx.append({"k": "ring", "p": tgt.pos, "r": 55.0, "t": 0.2, "t0": 0.2, "col": CLS[r.cls].color})
+				for o in enemies:
+					if o != tgt and not o.dead and o.pos.distance_to(tgt.pos) <= 55.0:
+						hit_enemy(o, r, s.cleave, false)
+	else:
+		var to_home: Vector2 = home - r.pos
+		if to_home.length() > 3.0:
+			r.pos += to_home.normalized() * minf(to_home.length(), s.move * mvf * dt)
+			r.moving = true
+
+
+func fire(r: Dictionary, e: Dictionary) -> void:
+	var col: Color = CLS[r.cls].color.lightened(0.3)
+	shots.append({"pos": r.pos + Vector2(22, -6), "tgt": e, "src": r, "dmg": 0.0, "spd": 560.0, "foe": false, "col": col, "done": false})
+	r.lunge = 0.1
+	r.atk_t = 0.3
+	add_energy(r, 12.0)
+	sfx("shot")
+
+
+func tesla(r: Dictionary, e: Dictionary) -> void:
+	var pts := PackedVector2Array([r.pos + Vector2(14, -16)])
+	var hit_list: Array = [e]
+	var cur = e
+	pts.append(cur.pos)
+	for i in r.s.chain:
+		var best = null
+		var bd := 125.0
+		for o in enemies:
+			if o.dead or hit_list.has(o):
+				continue
+			var d: float = cur.pos.distance_to(o.pos)
+			if d < bd:
+				bd = d
+				best = o
+		if best == null:
+			break
+		hit_list.append(best)
+		pts.append(best.pos)
+		cur = best
+	for i in hit_list.size():
+		hit_enemy(hit_list[i], r, pow(0.85, i), i == 0)
+	fx.append({"k": "bolt", "pts": pts, "t": 0.18, "t0": 0.18, "col": Color("#d7b8ff")})
+	r.lunge = 0.18
+	r.atk_t = 0.3
+	add_energy(r, 14.0)
+	sfx("zap")

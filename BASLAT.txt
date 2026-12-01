@@ -32,3 +32,14 @@ YENİ (son güncelleme)
 - KADRO: Yeni koşu ekranında makineye girecek 6 sınıfı seç.
 - 8 yeni düşman: Sinsi, Bozucu, Koçbaşı, Sıçrayan, Kalkan Jeneratörü, Kovan, Magma Yürüyen (Döküm), Buz Yürüyen (Buzul).
 - Temalı dalgalar, boss öfke aşaması, yeni düşmanlar için YENİ uyarısı, ana menüde KODEKS.
+
+KOD YAPISI
+- game.gd sadece giriş noktası (_ready/_process). Asıl kod kod/ klasöründe.
+- Dosyalar bir kalıtım zinciri: her biri bir alttakini extends eder. Üstteki
+  dosya alttakilerin tüm değişken ve fonksiyonlarını kullanabilir, tersi olmaz.
+  veri → durum → ses → gorsel → robotlar → makine → pazar → kosu →
+  savas_temel → yetenekler → savas → cizim_saha → cizim_hud → cizim_ekran →
+  girdi → otomatik → game
+- Yeni bir fonksiyon, onu çağıran en alttaki dosyaya ya da daha altına konmalı.
+- kod/sprites.gd: piksel sanat üreticisi (ayrı, bağımsız script).
+- _eski/araclar: geçmişte kullanılmış tek seferlik yama scriptleri.

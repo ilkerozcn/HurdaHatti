@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+[P: (28.0, 449.0), S: (984.0, 263.0)](937.0, 254.0)
+[P: (28.0, 449.0), S: (984.0, 263.0)](937.0, 262.0)
+Arena smoke test: PASS — wins 20/20

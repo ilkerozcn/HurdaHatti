@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "linked" variable because the value doesn't have a set type.
+   at: GDScript::reload (res://game.gd:171)
+   GDScript backtrace (most recent call first):
+       [0] run (res://.godot/arena_smoke.gd:19)
+ERROR: Failed to load script "res://game.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] run (res://.godot/arena_smoke.gd:19)
+SCRIPT ERROR: Invalid access to property or key 'menu_open' on a base object of type 'Control'.
+   at: run (res://.godot/arena_smoke.gd:22)
+   GDScript backtrace (most recent call first):
+       [0] run (res://.godot/arena_smoke.gd:22)

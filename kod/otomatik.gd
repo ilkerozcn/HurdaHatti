@@ -1,0 +1,184 @@
+extends "res://kod/girdi.gd"
+# =====================================================================
+#  HURDA HATTI — OTOMATİK TEST
+#  --autotest botu ve --shots ekran görüntüsü sürücüsü.
+# =====================================================================
+
+# ================================================================ MUSIC
+func shot_driver() -> void:
+	shot_wait -= 1
+	if shot_wait > 0:
+		return
+	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2"]
+	if shot_step > 0 and shot_step <= names.size():
+		get_viewport().get_texture().get_image().save_png(shot_dir + "/" + names[shot_step - 1] + ".png")
+	match shot_step:
+		0:
+			shot_wait = 30
+		1:
+			state = "select"
+			shot_wait = 10
+		2:
+			sector = 1
+			sel_roster = [0, 2, 5, 6, 7, 8]
+			new_run()
+			tut_step = -1
+			gold = 500
+			spin()
+			shot_wait = 30
+		3:
+			shot_wait = 60
+		4:
+			collect()
+			modal = ""
+			var demo := [[6, 2], [7, 1], [8, 3], [2, 0], [5, 4], [0, 2]]
+			for d in demo:
+				var r := new_robot(d[0], d[1])
+				r.born = -10.0
+				r.slot = first_free_slot()
+				if r.slot < 0:
+					break
+				robots.append(r)
+			for r in robots.duplicate():
+				if r.loc == "bench" and field_count() < field_limit:
+					deploy(r, free_cell_for(r))
+			for r in robots:
+				r.born = -10.0
+			var big = robots[0]
+			big.xp = 5
+			big.star = 2
+			big.branch = 0
+			big.mods = {2: 2, 4: 1}
+			selected = big
+			var k := 0
+			for r in robots:
+				if r != big and r.loc == "field":
+					r.branch = k % 2
+					r.star = 3 if k % 3 != 1 else 2
+					k += 1
+			items_owned["mines"] = 1
+			shot_wait = 40
+		5:
+			wave = 13
+			preview = build_wave(13)
+			start_wave()
+			shot_wait = 60
+		6:
+			for r in robots:
+				r.energy = 95.0
+			shot_wait = 420
+		7:
+			modal = "market"
+			shot_wait = 10
+		8:
+			modal = "event"
+			modal_data = EVENTS[0]
+			shot_wait = 10
+		9:
+			modal = ""
+			open_chip()
+			shot_wait = 10
+		10:
+			modal = "branch"
+			modal_data = robots[1]
+			shot_wait = 10
+		11:
+			modal = ""
+			end_run(false)
+			shot_wait = 10
+		12:
+			state = "codex"
+			shot_wait = 10
+		13:
+			state = "select"
+			shot_wait = 10
+		_:
+			get_tree().quit()
+	shot_step += 1
+
+
+# ================================================================ AUTOTEST
+func auto_step() -> void:
+	if state == "over" or state == "menu":
+		get_tree().quit()
+		return
+	if modal == "chip":
+		var pref := ["edge", "overclock", "field", "turret", "hot", "spins", "joker", "reactor", "luck"]
+		var pick = modal_data[0]
+		for p in pref:
+			if modal_data.has(p):
+				pick = p
+				break
+		take_chip(pick)
+		return
+	if modal == "branch":
+		pick_branch(rng.randi_range(0, 1))
+		return
+	if modal == "event":
+		var opts: Array = modal_data.opts
+		for o in opts:
+			if gold >= event_cost(o[1]):
+				do_event(o[1])
+				return
+		modal = ""
+		return
+	if state == "prep":
+		for i in shop_offers.size():
+			var it := item_def(shop_offers[i].id)
+			if (it.kind == "class" or it.kind == "perm") and gold >= item_cost(it) + 40:
+				buy_item(i)
+		var guard := 0
+		while guard < 30:
+			guard += 1
+			if modal != "":
+				return
+			if reel == "pending":
+				if lines.is_empty() and kicks_left > 0:
+					kick(rng.randi_range(0, 2))
+					continue
+				auto_manage()
+				collect()
+				continue
+			if spin_block() == "" and gold >= spin_cost():
+				spin()
+				reel_t = [0.0, 0.0, 0.0]
+				reel = "pending"
+				eval_lines()
+				continue
+			break
+		auto_manage()
+		start_wave()
+		return
+	if state == "battle":
+		if wave_time > 400.0:
+			var tl: Array = []
+			for e in enemies:
+				tl.append("%s@%d,%d tgt=%s" % [e.type, e.pos.x, e.pos.y, e.tgt != null])
+			print("TAKILDI W%d: %s | robotlar: %s" % [wave, str(tl), str(robots.filter(func(r): return r.loc == "field" and r.alive).map(func(r): return CLS[r.cls].name))])
+			get_tree().quit()
+			return
+		for i in 900:
+			sim(1.0 / 30.0)
+			upd_fx(1.0 / 30.0)
+			if state != "battle":
+				return
+
+
+func auto_manage() -> void:
+	var bench: Array = robots.filter(func(r): return r.loc == "bench")
+	bench.sort_custom(func(a, b): return a.rar > b.rar)
+	for r in bench:
+		if field_count() < field_limit:
+			var c := free_cell_for(r)
+			if c.x >= 0:
+				deploy(r, c)
+	bench = robots.filter(func(r): return r.loc == "bench")
+	for r in bench:
+		if modal != "":
+			return
+		var best = null
+		for f in robots:
+			if f.loc == "field" and (best == null or f.rar > best.rar or (f.rar == best.rar and f.xp > best.xp)):
+				best = f
+		if best != null:
+			melt(r, best)
