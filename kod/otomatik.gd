@@ -27,7 +27,17 @@ func shot_driver() -> void:
 			spin()
 			shot_wait = 30
 		3:
-			shot_wait = 60
+			# zarlar dursun; görüntü için bir üçlü + kilitli zar göster
+			finish_roll()
+			dice[0] = roster[3]
+			dice[1] = roster[3]
+			dice[3] = roster[3]
+			dice[2] = roster[1]
+			dice[4] = roster[5]
+			dice_lock[0] = true
+			dice_lock[1] = true
+			dice_lucky = true
+			shot_wait = 30
 		4:
 			collect()
 			modal = ""
@@ -158,6 +168,61 @@ func skill_test() -> void:
 	print("SKILLTEST BİTTİ: %d kombinasyon, %d yetenek kullanımı" % [n, casts])
 
 
+# ================================================================ DICETEST
+func dice_test() -> void:
+	# Zar olasılıkları: botun stratejisiyle (en kalabalık yüzü kilitle, bedava hakla yeniden at)
+	muted = true
+	new_run()
+	var cfgs := [
+		["temel (6 zar, 2 bedava yeniden atış)", {}],
+		["Usta Atış x2 (4 bedava)", {"kick": 2}],
+		["Yüklü Zar Atölye x3", {"hot": 3}],
+		["Joker çipi", {"joker": 1}],
+		["Yedinci Zar", {"dice6": 1}],
+	]
+	var saved_up: Dictionary = save_data.up.duplicate()
+	for cf in cfgs:
+		var o: Dictionary = cf[1]
+		save_data.up = {"kick": o.get("kick", 0), "hot": o.get("hot", 0), "dice6": o.get("dice6", 0)}
+		chips = {}
+		if o.has("joker"):
+			chips["joker"] = 1
+		kicks_free = 2 + up("kick")
+		hot_chance = DICE_HOT_BASE + 0.04 * up("hot")
+		reset_dice()
+		var N := 10000
+		var throws_with_robot := 0
+		var robots_n := 0
+		var by_n := {3: 0, 4: 0, 5: 0, 6: 0}
+		var full := 0
+		for k in N:
+			dice_hot = roster[rng.randi_range(0, 5)]
+			joker_cls = roster[rng.randi_range(0, 5)]
+			kicks_left = kicks_free
+			start_roll(true)
+			finish_roll()
+			while dice_groups().size() < auto_want() and kicks_left > 0:
+				auto_lock_best()
+				kicks_left -= 1
+				start_roll(false)
+				finish_roll()
+			var gs := dice_groups()
+			if not gs.is_empty():
+				throws_with_robot += 1
+			for g in gs:
+				robots_n += 1
+				by_n[mini(6, g.n)] += 1
+				if g.full:
+					full += 1
+			for i in dice_count():
+				dice_lock[i] = false
+			dice_state = "idle"
+		print("%-32s robotlu atış %%%.1f | robot/atış %.2f | 3'lü %d 4'lü %d 5'li %d 6'lı %d | full %d" % [
+			cf[0], 100.0 * throws_with_robot / N, float(robots_n) / N, by_n[3], by_n[4], by_n[5], by_n[6], full])
+	save_data.up = saved_up
+	print("DICETEST BİTTİ")
+
+
 # ================================================================ AUTOTEST
 func auto_step() -> void:
 	if state == "over" or state == "menu":
@@ -196,18 +261,19 @@ func auto_step() -> void:
 			guard += 1
 			if modal != "":
 				return
-			if reel == "pending":
-				if lines.is_empty() and kicks_left > 0:
-					kick(rng.randi_range(0, 2))
+			if dice_state == "pending":
+				# üçlü yoksa en kalabalık yüzü kilitle, bedava hakla yeniden at
+				if dice_groups().size() < auto_want() and dice_reroll_cost() == 0:
+					auto_lock_best()
+					kick()
+					finish_roll()
 					continue
 				auto_manage()
 				collect()
 				continue
 			if spin_block() == "" and gold >= spin_cost():
 				spin()
-				reel_t = [0.0, 0.0, 0.0]
-				reel = "pending"
-				eval_lines()
+				finish_roll()
 				continue
 			break
 		auto_manage()
@@ -226,6 +292,37 @@ func auto_step() -> void:
 			upd_fx(1.0 / 30.0)
 			if state != "battle":
 				return
+
+
+func auto_want() -> int:
+	# 6+ zarda iki ayrı üçlü hedeflenebilir
+	return 2 if dice_count() >= 6 else 1
+
+
+func finish_roll() -> void:
+	# animasyonu beklemeden zarları durdur (bot ve testler için)
+	for i in dice_count():
+		dice_t[i] = 0.0
+		dice_vis[i] = dice[i]
+	if dice_state == "rolling":
+		dice_state = "pending"
+
+
+func auto_lock_best() -> void:
+	var cnt := {}
+	for i in dice_count():
+		if dice[i] != JOKER:
+			cnt[dice[i]] = int(cnt.get(dice[i], 0)) + 1
+	# en kalabalık yüz (6+ zarda: sayısı 2+ olan en kalabalık iki yüz) kilitlenir
+	var faces: Array = cnt.keys()
+	faces.sort_custom(func(a, b): return cnt[a] > cnt[b])
+	var keep: Array = []
+	if not faces.is_empty():
+		keep.append(faces[0])
+	if dice_count() >= 6 and faces.size() >= 2 and cnt[faces[1]] >= 2:
+		keep.append(faces[1])
+	for i in dice_count():
+		dice_lock[i] = keep.has(dice[i]) or dice[i] == JOKER
 
 
 func auto_manage() -> void:

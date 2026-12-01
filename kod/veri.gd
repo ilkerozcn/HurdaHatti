@@ -11,8 +11,13 @@ const CELL := 64.0
 const GCOLS := 4
 const GROWS := 7
 const REACTOR := Vector2(490, 342)
-const REEL_O := Vector2(66, 108)
-const RCELL := 96.0
+# Hurda Zarları paneli
+const TRAY := Rect2(30, 100, 360, 196)   # zar tepsisi
+const DIE := 72.0                         # zar kenarı (piksel)
+const DICE_PAID_MAX := 2                  # atış başına ücretli yeniden atış sınırı
+const DICE_HOT_BASE := 0.25               # "Yüklü Zar": zarın şanslı sınıfa düşme ihtimali
+const DICE_BTN := Rect2(62, 446, 296, 34)    # AT / TOPLA
+const REROLL_BTN := Rect2(62, 408, 296, 30)  # YENİDEN AT
 const BENCH_Y := 618.0
 const BIN := Rect2(1172, 618, 96, 86)
 const MAX_WAVE := 20
@@ -25,19 +30,10 @@ const ARMY_BOSS_X := 1130.0
 const ARMY_ROWS := 7
 const ARMY_COL_GAP := 46.0
 const ARMY_BUDGET := 0.55      # eski akış bütçesinin oranı (hepsi birden geldikleri için daha az düşman)
-const ARMY_HP := 1.6           # buna karşılık daha dayanıklı
+const ARMY_HP := 1.7           # buna karşılık daha dayanıklı
 const ARMY_DMG := 1.25
+const FINAL_TRIES := 3         # son dalga en fazla bu kadar denenir
 const OVERTIME_AT := 45.0      # bu saniyeden sonra "aşırı ısınma": hasar her 10 sn'de ×1.5
-const LINES := [
-	[Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)],
-	[Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)],
-	[Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2)],
-	[Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2)],
-	[Vector2i(1, 0), Vector2i(1, 1), Vector2i(1, 2)],
-	[Vector2i(2, 0), Vector2i(2, 1), Vector2i(2, 2)],
-	[Vector2i(0, 0), Vector2i(1, 1), Vector2i(2, 2)],
-	[Vector2i(0, 2), Vector2i(1, 1), Vector2i(2, 0)],
-]
 
 const C_BG := Color("#0e1018")
 const C_PANEL := Color("#1a1e2c")
@@ -156,23 +152,23 @@ const INFUSE := [
 ]
 
 const CHIPS := [
-	{"id": "joker", "name": "Joker Dişli", "max": 1, "desc": "Makaralara Joker eklenir. Joker her sembolün yerine geçer."},
-	{"id": "hot", "name": "Sıcak Makara", "max": 3, "desc": "Hat tutma şansı artar."},
-	{"id": "cheap", "name": "Yağlı Kol", "max": 1, "desc": "Çevirme maliyetleri %25 düşer."},
-	{"id": "spins", "name": "Ek Jeton", "max": 2, "desc": "Dalga başına +2 çevirme hakkı."},
-	{"id": "kick", "name": "Çelik Bot", "max": 2, "desc": "Dalga başına +1 bedava tekme."},
+	{"id": "joker", "name": "Joker Dişli", "max": 1, "desc": "Zarlara Joker yüzü eklenir (%7). Joker en kalabalık gruba katılır."},
+	{"id": "hot", "name": "Yüklü Zar", "max": 3, "desc": "Zarlar her atışın şanslı sınıfına daha sık düşer."},
+	{"id": "cheap", "name": "Ucuz Kupa", "max": 1, "desc": "Atış maliyetleri %25 düşer."},
+	{"id": "spins", "name": "Ek Jeton", "max": 2, "desc": "Dalga başına +2 atış hakkı."},
+	{"id": "kick", "name": "Sabırlı El", "max": 2, "desc": "Her atışta +1 bedava yeniden atış."},
 	{"id": "field", "name": "Geniş Hat", "max": 2, "desc": "Saha limiti +1."},
 	{"id": "bench", "name": "Raf Genişletme", "max": 1, "desc": "Bekleme rafı +2 yuva."},
 	{"id": "interest", "name": "Hurda Faizi", "max": 1, "desc": "Dalga sonunda elindeki hurdanın %15'i kadar faiz (en çok 25)."},
 	{"id": "luck", "name": "Parlak Kaplama", "max": 2, "desc": "Nadir robot çıkma şansı artar."},
-	{"id": "diag", "name": "Çapraz Ustalık", "max": 1, "desc": "Çapraz hatlardan çıkan robotlar +1 nadirlik kazanır."},
+	{"id": "diag", "name": "Full Ev", "max": 1, "desc": "Üçlü + çift (3+2) atışlardan çıkan robotlar +1 nadirlik kazanır."},
 	{"id": "reactor", "name": "Reaktör Takviyesi", "max": 3, "desc": "Reaktör +40 maks. can kazanır ve tamamen onarılır."},
 	{"id": "turret", "name": "Reaktör Topu", "max": 1, "desc": "Reaktör saniyede bir ateş eder. Hasar: en yüksek robot ATK'sının %60'ı."},
 	{"id": "melt", "name": "Emme Ustası", "max": 1, "desc": "Her emme +1 ek seviye puanı verir."},
 	{"id": "repair", "name": "Tamir Ağı", "max": 1, "desc": "Savaşta tüm robotlar saniyede canının %1.5'ini yeniler."},
 	{"id": "overclock", "name": "Hız Aşırtma", "max": 2, "desc": "Tüm robotlar +%12 saldırı hızı."},
 	{"id": "edge", "name": "Keskin Kenar", "max": 2, "desc": "Tüm robotlar +%12 ATK."},
-	{"id": "press", "name": "Hidrolik Pres", "max": 1, "desc": "Dalga başına bir kez: tabloda en az 2 kez görünen sembole tıkla, hepsi ezilip yenilenir."},
+	{"id": "press", "name": "Zar Presi", "max": 1, "desc": "Dalga başına bir kez: bir zara SAĞ TIKLA, o yüzü gösteren tüm zarlar bedava yeniden atılır."},
 	{"id": "bounty", "name": "Ödül Avcısı", "max": 1, "desc": "Her öldürme +1 hurda."},
 ]
 
@@ -214,8 +210,8 @@ const ITEMS := [
 	{"id": "b7", "name": "Hızlı Montaj", "cost": 30, "kind": "class", "cls": 7, "desc": "Tüm Mühendisler: taret ve mayın gücü +%30."},
 	{"id": "b8", "name": "Pil Paketi", "cost": 30, "kind": "class", "cls": 8, "desc": "Tüm Dron Ustaları: dron gücü +%30."},
 	{"id": "repair", "name": "Kaynak Takımı", "cost": 20, "kind": "now", "desc": "Reaktörü 40 can onarır."},
-	{"id": "token", "name": "Jeton Kesesi", "cost": 25, "kind": "now", "desc": "Bu dalga +2 çevirme hakkı."},
-	{"id": "boots", "name": "Yedek Bot", "cost": 15, "kind": "now", "desc": "Bu dalga +2 bedava tekme."},
+	{"id": "token", "name": "Jeton Kesesi", "cost": 25, "kind": "now", "desc": "Bu dalga +2 atış hakkı."},
+	{"id": "boots", "name": "Yedek Zar", "cost": 15, "kind": "now", "desc": "Bu dalga +2 bedava yeniden atış."},
 	{"id": "polish", "name": "Cila", "cost": 45, "kind": "robot", "desc": "Seçtiğin robotun nadirliği +1."},
 	{"id": "train", "name": "Eğitim Çipi", "cost": 25, "kind": "robot", "desc": "Seçtiğin robota +2 emme seviyesi."},
 	{"id": "rewire", "name": "Yeniden Kablolama", "cost": 15, "kind": "robot", "desc": "Seçtiğin robotun özelliğini yeniden atar."},
@@ -229,7 +225,7 @@ const ITEMS := [
 const EVENTS := [
 	{"title": "Kaçak Tüccar", "text": "Gölgelerden paslı bir tüccar çıkıyor: \"Sana parlak bir şey göstereyim mi, ortak?\"", "opts": [["50 hurda ver: ALTIN robot al", "trader_buy"], ["Uzaklaş", "none"]]},
 	{"title": "Paslı Sandık", "text": "Yolda kilitli bir sandık buldun. İçinden tuhaf bir tıkırtı geliyor.", "opts": [["Zorla aç (%65: +90 hurda, %35: patlar, reaktör -25)", "chest_open"], ["Dokunma", "none"]]},
-	{"title": "Hurda Yağmuru", "text": "Gökyüzünden metal parçaları yağıyor!", "opts": [["Topla: +60 hurda", "rain_gold"], ["Makineye besle: bu dalga +3 çevirme", "rain_spin"]]},
+	{"title": "Hurda Yağmuru", "text": "Gökyüzünden metal parçaları yağıyor!", "opts": [["Topla: +60 hurda", "rain_gold"], ["Zar kupasına besle: bu dalga +3 atış", "rain_spin"]]},
 	{"title": "Kayıp Robot", "text": "Hasarlı ama çalışan bir robot sana doğru topallıyor.", "opts": [["Orduna kat (KROM robot)", "stray_take"], ["Parçalarına ayır: +40 hurda", "stray_scrap"]]},
 	{"title": "Aşırı Gerilim", "text": "Reaktör tehlikeli bir güç dalgası yayıyor. Bu enerjiyi robotlara aktarabilirsin.", "opts": [["Aktar: robotlar kalıcı +%10 ATK, reaktör -25 maks. can", "surge_take"], ["Topraklama yap", "none"]]},
 	{"title": "Yaşlı Mühendis", "text": "\"Bu kadar hurdayla iyi iş çıkarmışsın evlat. Gel biraz yardım edeyim.\"", "opts": [["En güçlü robotuna +3 emme seviyesi", "eng_xp"], ["Reaktörü tamamen onar", "eng_heal"]]},
@@ -285,12 +281,14 @@ const THEMES := [
 const META := [
 	{"id": "reactor", "name": "Kalın Reaktör", "desc": "Reaktör +25 maks. can.", "max": 4, "cost": [4, 8, 12, 16]},
 	{"id": "start", "name": "Kumbara", "desc": "Koşuya +25 hurda ile başla.", "max": 4, "cost": [3, 6, 9, 12]},
-	{"id": "kick", "name": "Usta Tekme", "desc": "Dalga başına +1 bedava tekme.", "max": 2, "cost": [8, 16]},
-	{"id": "luck", "name": "Parlak Makara", "desc": "Nadir robot çıkma şansı artar.", "max": 3, "cost": [6, 12, 18]},
-	{"id": "hot", "name": "Ayarlı Makara", "desc": "Hat tutma şansı artar.", "max": 3, "cost": [5, 10, 15]},
+	{"id": "kick", "name": "Usta Atış", "desc": "Her atışta +1 bedava yeniden atış.", "max": 2, "cost": [8, 16]},
+	{"id": "luck", "name": "Parlak Zar", "desc": "Nadir robot çıkma şansı artar.", "max": 3, "cost": [6, 12, 18]},
+	{"id": "hot", "name": "Yüklü Zar", "desc": "Zarlar atışın şanslı sınıfına daha sık düşer.", "max": 3, "cost": [5, 10, 15]},
+	{"id": "charm", "name": "Şans Tılsımı", "desc": "Her atışta %4 ŞANSLI ATIŞ: çıkan robot +1 nadirlik.", "max": 3, "cost": [8, 14, 20]},
+	{"id": "dice6", "name": "Yedinci Zar", "desc": "6 yerine 7 zar: iki ayrı üçlü daha kolay.", "max": 1, "cost": [25]},
 	{"id": "field", "name": "Geniş Saha", "desc": "Saha limiti +1.", "max": 2, "cost": [10, 20]},
 	{"id": "chip", "name": "Çip Rafı", "desc": "Çip seçimlerinde 3 yerine 4 seçenek.", "max": 1, "cost": [15]},
-	{"id": "joker", "name": "Joker Başlangıcı", "desc": "Koşuya Joker Dişli çipiyle başla.", "max": 1, "cost": [20]},
+	{"id": "joker", "name": "Joker Başlangıcı", "desc": "Koşuya Joker Dişli çipiyle başla (zarlarda Joker yüzü).", "max": 1, "cost": [20]},
 	{"id": "cls6", "name": "Topçu Lisansı", "desc": "Topçu sınıfı kadroya alınabilir.", "max": 1, "cost": [8]},
 	{"id": "cls7", "name": "Mühendis Lisansı", "desc": "Mühendis sınıfı kadroya alınabilir.", "max": 1, "cost": [12]},
 	{"id": "cls8", "name": "Dron Ustası Lisansı", "desc": "Dron Ustası sınıfı kadroya alınabilir.", "max": 1, "cost": [16]},

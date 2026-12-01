@@ -96,7 +96,7 @@ func card(r: Rect2, accent: Color) -> void:
 func draw_chip_modal() -> void:
 	var ids: Array = modal_data
 	txt(Vector2(0, 150), "ÇİP SEÇ", 34, C_BLUE, 1, 1280, 5)
-	txt(Vector2(0, 182), "Makineni ya da ordunu kalıcı olarak değiştir. Birini seç.", 15, C_DIM, 1, 1280)
+	txt(Vector2(0, 182), "Zarlarını ya da ordunu kalıcı olarak değiştir. Birini seç.", 15, C_DIM, 1, 1280)
 	var n := ids.size()
 	var w := 250.0
 	var gap := 24.0
@@ -265,18 +265,18 @@ func draw_help() -> void:
 	panel(r, C_PANEL, C_GOLD.darkened(0.3))
 	txt(Vector2(r.position.x, r.position.y + 44), "NASIL OYNANIR", 28, C_GOLD, 1, r.size.x, 4)
 	var s := """HAZIRLIK
-• ÇEVİR: Hurda harcayıp makineyi çevirirsin. 3×3 tabloda 8 hat var (3 yatay, 3 dikey, 2 çapraz). Bir hatta aynı sembolden 3 tane varsa o sınıftan bir robot çıkar. Bir çevirme birden fazla robot verebilir. Hat tutmazsa bedelin %30'u iade edilir.
-• Her dalgada 6 çevirme hakkın var. Maliyet her seferinde artar: 10 → 15 → 20 → 25 → 30 → 35.
-• TEKME: Sonuç gelince bir sütunu bir aşağı kaydırabilirsin. Alttaki sembol düşer, tepeye yenisi gelir. Dalga başına 1 bedava, sonra 8 hurda. TOPLA'ya basınca robotlar rafa gelir.
+• AT: Hurda harcayıp zarları atarsın (6 zar, Atölye'den 7). Her zarın 6 yüzü kadrodaki 6 sınıftır. Aynı sınıftan 3 zar = o sınıftan robot; iki ayrı üçlü = 2 robot. 4'lü +1, 5'li (HURDA FIRTINASI) +2 nadirlik. Üçlü yoksa bedelin %30'u iade edilir.
+• Her dalgada 6 atış hakkın var. Maliyet her seferinde artar: 10 → 15 → 20 → 25 → 30 → 35.
+• KİLİTLE ve YENİDEN AT: Zarlar durunca tutmak istediklerine tıkla (1-6), kalanları yeniden at (R). Her atışta 2 bedava, sonra 8 hurda (en fazla 2). TOPLA'ya basınca robotlar rafa gelir.
 • Robotları raftan sahadaki ızgaraya sürükle. Sağ tık: hızlı yerleştir / rafa al. Saha limiti var.
 • EMME: Bir robotu diğerinin üstüne bırak. Alttaki robot onu emer: EMME SEVİYESİ artar (Sv.1-10, her seviye güç) ve emilen robotun sınıf modülünü alır (aynı modül V'e kadar güçlenir). Modül yuvası nadirliğe bağlı: Paslı 1 … Plazma 5.
 • TERFİ: Sv.3'te yol seçersin: sınıfın iki dalından biri, ya da başka sınıftan robot emdiysen en çok emdiğin sınıftan gelen HİBRİT (ör. Tesla emen Kalkan → Şoklu Kalkan). Sv.7'de son formuna yükselir, yeteneği güçlenir, ikinci özellik kazanır.
 • YETENEK: Robotlar saldırdıkça ve hasar aldıkça mavi enerji barı dolar; dolunca yeteneğini kendiliğinden kullanır.
 • MARKALAR: Sahada aynı markadan 2/4/6 robot olunca bonus açılır.
-• ÇİPLER: Belirli sayıda çevirmeden sonra 3 çipten birini seçersin.
+• ÇİPLER: Belirli sayıda atıştan sonra 3 çipten birini seçersin.
 • PAZAR: Her dalga yenilenir. Sınıf güçlendirmeleri, robot geliştirmeleri, mayınlar, reaktör onarımı.
 • OLAYLAR: Bazı dalgalardan sonra seçim yapacağın rastgele bir olay çıkar.
-• KADRO: 9 sınıftan makineye girecek 6'sını koşu başında seçersin. Topçu, Mühendis ve Dron Ustası Atölye'den açılır.
+• KADRO: 9 sınıftan zarlara girecek 6'sını koşu başında seçersin. Topçu, Mühendis ve Dron Ustası Atölye'den açılır.
 • DALGA TEMALARI: Sürü, Hava Saldırısı, Zırhlı Konvoy, Sabotaj, Kuşatma. Bosslar canı yarıya inince öfkelenir.
 
 SAVAŞ
@@ -285,7 +285,7 @@ SAVAŞ
 • Elit düşmanlar (8. dalgadan sonra) Hızlı, Zırhlı, Yenilenen ya da Kalkanlı olabilir. Kaynakçı düşmanları onarır, Bölünen ölünce ikiye ayrılır.
 • Koşu bitince ÇEKİRDEK kazanırsın. Atölye'de kalıcı geliştirmeler alırsın. Yeni sektörler ve tehlike seviyeleri ilerledikçe açılır.
 
-KISAYOLLAR: Boşluk = çevir/topla/durdur   1-2-3 = tekme   Enter = savaş   F = hız   M = ses   Esc = menü"""
+KISAYOLLAR: Boşluk = at/topla/durdur   1-6 = zar kilitle   R = yeniden at   Enter = savaş   F = hız   M = ses   Esc = menü"""
 	wraptext(Vector2(r.position.x + 30, r.position.y + 80), s, r.size.x - 60, 14, C_TEXT)
 	button("close", Rect2(r.get_center().x - 90, r.end.y - 56, 180, 40), "KAPAT", true, Color("#3a4360"), 16)
 
@@ -351,7 +351,7 @@ func draw_menu() -> void:
 		txt(Vector2(xx + 5, yy + 7), ch, 92, Color(0, 0, 0, 0.6))
 		txt(Vector2(xx, yy), ch, 92, C_GOLD.lerp(Color("#ff9a3c"), 0.5 + 0.5 * sin(t * 2.0 + i * 0.6)), 0, -1, 10)
 		xx += cw
-	txt(Vector2(0, 242), "Makineyi çevir · Robotlarını emdir · Arenada kazan", 20, C_TEXT, 1, 1280, 4)
+	txt(Vector2(0, 242), "Zarları at · Robotlarını emdir · Arenada kazan", 20, C_TEXT, 1, 1280, 4)
 	for i in 3:
 		var r := Rect2(640 - 150 + i * 104, 270, 92, 92)
 		var sym := int(t * 2.0 + i * 2) % 6
@@ -388,7 +388,7 @@ func draw_select() -> void:
 			draw_rect(Rect2(r.position.x + 16, r.end.y - 42, r.size.x - 32, 30), Color(0, 0, 0, 0.5))
 			txt(Vector2(r.position.x, r.end.y - 22), "KİLİTLİ: " + SECTORS[i].unlock, 12, C_RED, 1, r.size.x)
 	var n := sel_roster.size()
-	txt(Vector2(0, 370), "KADRO: makinede çıkacak 6 sınıfı seç  (%d / 6)" % n, 16, C_GOLD if n == 6 else C_RED, 1, 1280, 3)
+	txt(Vector2(0, 370), "KADRO: zarlarda çıkacak 6 sınıfı seç  (%d / 6)" % n, 16, C_GOLD if n == 6 else C_RED, 1, 1280, 3)
 	for i in CLS.size():
 		var rr := Rect2(640 - CLS.size() * 42 + i * 84 + 4, 380, 76, 92)
 		var un2 := class_unlocked(i)
@@ -452,7 +452,7 @@ func draw_shop() -> void:
 		var m: Dictionary = META[i]
 		var col := i % 2
 		var row := i / 2
-		var r := Rect2(150 + col * 500, 126 + row * 82, 480, 74)
+		var r := Rect2(150 + col * 500, 126 + row * 72, 480, 66)
 		var is_cls: bool = str(m.id).begins_with("cls")
 		panel(r, C_PANEL if not is_cls else Color("#2a2034"), C_EDGE if not is_cls else Color("#8a5aa0"))
 		var lv := up(m.id)

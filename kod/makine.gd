@@ -1,10 +1,15 @@
 extends "res://kod/robotlar.gd"
 # =====================================================================
 #  HURDA HATTI — MAKİNE
-#  Slot makinesi: çevirme, hatlar, tekme, toplama, çipler.
+#  Hurda Zarları: atış, kilitleme, yeniden atış, toplama, çipler.
+#  İç isimler eskiden kaldı: spins_* = atış, kicks_* = bedava yeniden atış.
 # =====================================================================
 
-# ================================================================ SLOT MACHINE
+# ================================================================ HURDA ZARLARI
+func dice_count() -> int:
+	return 6 + up("dice6")
+
+
 func spin_cost() -> int:
 	var base: int = SPIN_COSTS[mini(spins_used, SPIN_COSTS.size() - 1)] + 3 * (wave - 1)
 	if chips.has("cheap"):
@@ -18,9 +23,9 @@ func spins_total() -> int:
 
 func spin_block() -> String:
 	if state != "prep":
-		return "Savaş sürerken makine kilitli."
+		return "Savaş sürerken zar atılmaz."
 	if spins_used >= spins_total():
-		return "Bu dalganın çevirme hakları bitti."
+		return "Bu dalganın atış hakları bitti."
 	if bench_free() <= 0:
 		return "Raf dolu. Robot yerleştir, emdir ya da sat."
 	if gold < spin_cost():
@@ -28,203 +33,296 @@ func spin_block() -> String:
 	return ""
 
 
-func roll_symbol(hot: int) -> int:
+func roll_face() -> int:
 	if chips.has("joker") and rng.randf() < 0.07:
 		return JOKER
 	var hc := hot_chance + 0.05 * chip_count("hot")
-	if hot >= 0 and rng.randf() < hc:
-		return hot
+	if rng.randf() < hc:
+		return dice_hot
 	return roster[rng.randi_range(0, 5)]
 
 
+func die_home(i: int) -> Vector2:
+	# tepside iki sıra: üstte 3, altta kalanlar (2 ya da 3)
+	var n := dice_count()
+	var top := 3
+	var row := 0 if i < top else 1
+	var k := i if row == 0 else i - top
+	var cnt := top if row == 0 else n - top
+	var gap := DIE + 14.0
+	var x0: float = TRAY.get_center().x - (cnt - 1) * gap * 0.5
+	return Vector2(x0 + k * gap, TRAY.position.y + 50.0 + row * (DIE + 14.0))
+
+
+func die_rect(i: int) -> Rect2:
+	var c := die_home(i)
+	return Rect2(c - Vector2(DIE, DIE) * 0.5, Vector2(DIE, DIE))
+
+
+func die_at(p: Vector2) -> int:
+	for i in dice_count():
+		if die_rect(i).has_point(p):
+			return i
+	return -1
+
+
+func reset_dice() -> void:
+	var n := dice_count()
+	dice.resize(n)
+	dice_lock.resize(n)
+	dice_t.resize(n)
+	dice_land.resize(n)
+	dice_vis.resize(n)
+	for i in n:
+		dice[i] = roster[i % roster.size()]
+		dice_lock[i] = false
+		dice_t[i] = 0.0
+		dice_land[i] = 9.0
+		dice_vis[i] = dice[i]
+	dice_state = "idle"
+	dice_last = []
+
+
+func start_roll(all: bool) -> void:
+	# kilitsiz (ya da hepsi) zarlara yuvarlanma süresi ver; yüzler şimdiden belirlenir
+	var k := 0
+	for i in dice_count():
+		if all:
+			dice_lock[i] = false
+		if dice_lock[i]:
+			continue
+		dice[i] = roll_face()
+		dice_t[i] = 0.42 + k * 0.11
+		dice_vis[i] = roster[rng.randi_range(0, 5)]
+		k += 1
+	if k > 0:
+		dice_state = "rolling"
+		sfx("dice")
+
+
 func spin() -> void:
-	if reel == "pending" or reel == "spinning" or spin_block() != "":
+	# AT: yeni atış
+	if dice_state != "idle" or spin_block() != "":
 		return
 	var cost := spin_cost()
 	gold -= cost
 	last_cost = cost
 	spins_used += 1
 	total_spins += 1
-	var hot: int = roster[rng.randi_range(0, 5)]
+	dice_hot = roster[rng.randi_range(0, 5)]
 	joker_cls = roster[rng.randi_range(0, 5)]
-	spin_seed = rng.randi_range(0, 99999)
-	for c in 3:
-		for r in 3:
-			grid[c][r] = roll_symbol(hot)
-	lines.clear()
-	reel = "spinning"
-	reel_t = [0.5, 0.75, 1.0]
-	reel_stop = [9.0, 9.0, 9.0]
-	var pairs := 0
-	for L in LINES:
-		if L[0].x == 0 and L[1].x == 1:
-			var a: int = grid[0][L[0].y]
-			var b: int = grid[1][L[1].y]
-			if a == b or a == JOKER or b == JOKER:
-				pairs += 1
-	tension = pairs >= 2
-	if tension:
-		reel_t[2] += 0.5
-	lever = 1.0
-	sfx("lever")
+	dice_lucky = rng.randf() < 0.04 * up("charm")
+	kicks_left = kicks_free
+	dice_paid = 0
+	dice_last = []
+	start_roll(true)
 	if tut_step == 0:
 		tut_step = 1
 
 
-func quick_stop() -> void:
-	if reel != "spinning":
+func dice_reroll_cost() -> int:
+	# 0 = bedava (atış başına hak ya da yedek), -1 = artık atılamaz
+	if kicks_left > 0 or spare_rerolls > 0:
+		return 0
+	if dice_paid >= DICE_PAID_MAX:
+		return -1
+	return KICK_COST
+
+
+func reroll_block() -> String:
+	if dice_state != "pending" or state != "prep":
+		return "Önce zar at."
+	var locked := 0
+	for i in dice_count():
+		if dice_lock[i]:
+			locked += 1
+	if locked >= dice_count():
+		return "Tüm zarlar kilitli."
+	var c := dice_reroll_cost()
+	if c < 0:
+		return "Bu atışta yeniden atış kalmadı."
+	if gold < c:
+		return "Yeterli hurdan yok."
+	return ""
+
+
+func kick(_c := -1) -> void:
+	# YENİDEN AT: kilitsiz zarları tekrar yuvarlar
+	if reroll_block() != "":
+		sfx("bad")
 		return
-	for c in 3:
-		if reel_t[c] > 0.0:
-			reel_t[c] = minf(reel_t[c], 0.04 + c * 0.07)
+	var c := dice_reroll_cost()
+	if kicks_left > 0:
+		kicks_left -= 1
+	elif spare_rerolls > 0:
+		spare_rerolls -= 1
+	else:
+		gold -= c
+		dice_paid += 1
+	start_roll(false)
 
 
-func strip_sym(c: int, i: int) -> int:
-	return roster[int(absf(sin(float(i) * 12.9898 + c * 78.233 + spin_seed * 0.0173)) * 43758.5453) % 6]
+func toggle_lock(i: int) -> void:
+	if dice_state != "pending" or i < 0 or i >= dice_count():
+		return
+	dice_lock[i] = not dice_lock[i]
+	sfx("click")
 
 
-func cell_in_lines(c: int, r: int) -> bool:
-	for L in lines:
-		for p in LINES[L.i]:
-			if p.x == c and p.y == r:
-				return true
-	return false
+func quick_stop() -> void:
+	if dice_state != "rolling":
+		return
+	for i in dice_count():
+		if dice_t[i] > 0.0:
+			dice_t[i] = minf(dice_t[i], 0.03 + i * 0.03)
 
 
 func upd_reels(delta: float) -> void:
-	for c in 3:
-		reel_kick[c] = maxf(0.0, reel_kick[c] - delta)
-		reel_stop[c] += delta
-	if reel != "spinning":
+	# zar animasyonu (isim eski: oyun döngüsü bunu çağırıyor)
+	dice_result_fx = maxf(0.0, dice_result_fx - delta)
+	for i in dice_count():
+		dice_land[i] += delta
+	if dice_state != "rolling":
 		return
+	dice_flick -= delta
+	var flick := dice_flick <= 0.0
+	if flick:
+		dice_flick = 0.06
 	var done := true
-	for c in 3:
-		if reel_t[c] > 0.0:
-			reel_t[c] -= delta
-			reel_pos[c] += delta * 16.0
-			if reel_t[c] <= 0.0:
-				reel_stop[c] = 0.0
+	for i in dice_count():
+		if dice_t[i] > 0.0:
+			dice_t[i] -= delta
+			if flick:
+				dice_vis[i] = roster[rng.randi_range(0, 5)]
+			if dice_t[i] <= 0.0:
+				dice_t[i] = 0.0
+				dice_land[i] = 0.0
+				dice_vis[i] = dice[i]
 				sfx("stop")
-				shake = maxf(shake, 1.5)
+				shake = maxf(shake, 1.2)
 			else:
 				done = false
-	tick_t -= delta
-	if tick_t <= 0.0 and not done:
-		var tense: bool = tension and reel_t[0] <= 0.0 and reel_t[1] <= 0.0
-		tick_t = 0.035 if tense else 0.06
-		sfx("tick")
 	if done:
-		reel = "pending"
-		eval_lines()
-		line_reveal = 0.0
-		if lines.size() > 0:
+		dice_state = "pending"
+		if not dice_groups().is_empty():
 			sfx("coin")
-			if lines.size() >= 2:
-				flash_white = 0.18
 
 
-func eval_lines() -> void:
-	lines.clear()
-	for i in LINES.size():
-		var cls := -1
-		var ok := true
-		for p in LINES[i]:
-			var s: int = grid[p.x][p.y]
-			if s == JOKER:
-				continue
-			if cls == -1:
-				cls = s
-			elif cls != s:
-				ok = false
-				break
-		if ok:
-			if cls == -1:
-				cls = joker_cls
-			lines.append({"i": i, "cls": cls, "diag": i >= 6})
+func dice_groups() -> Array:
+	# Aynı sınıftan 3+ zar → grup. Jokerler en kalabalık gruba eklenir.
+	# Dönüş: [{cls, n, idx: [zar indeksleri], full: bool}] (en kalabalık önce)
+	var by := {}
+	var jokers: Array = []
+	for i in dice_count():
+		if dice[i] == JOKER:
+			jokers.append(i)
+		else:
+			if not by.has(dice[i]):
+				by[dice[i]] = []
+			by[dice[i]].append(i)
+	var groups: Array = []
+	for k in by:
+		groups.append({"cls": int(k), "idx": by[k].duplicate()})
+	if groups.is_empty() and not jokers.is_empty():
+		groups.append({"cls": joker_cls, "idx": []})
+	groups.sort_custom(func(a, b): return a.idx.size() > b.idx.size())
+	if not groups.is_empty():
+		groups[0].idx.append_array(jokers)
+	var out: Array = []
+	var pair := false
+	for g in groups:
+		if g.idx.size() >= 3:
+			out.append({"cls": g.cls, "n": g.idx.size(), "idx": g.idx, "full": false})
+		elif g.idx.size() == 2:
+			pair = true
+	if out.size() == 1 and pair and out[0].n == 3:
+		out[0].full = true
+	return out
 
 
-func kick(c: int) -> void:
-	if reel != "pending" or state != "prep":
-		return
-	if kicks_left > 0:
-		kicks_left -= 1
-	elif gold >= KICK_COST:
-		gold -= KICK_COST
-	else:
-		sfx("bad")
-		return
-	grid[c][2] = grid[c][1]
-	grid[c][1] = grid[c][0]
-	grid[c][0] = roll_symbol(-1)
-	reel_kick[c] = 0.16
-	eval_lines()
-	sfx("stop")
-	if lines.size() > 0:
-		sfx("coin")
+func dice_label(g: Dictionary) -> String:
+	var nm: String = ["", "", "", "ÜÇLÜ", "DÖRTLÜ", "HURDA FIRTINASI", "ALTILI"][mini(g.n, 6)]
+	if g.full:
+		nm = "FULL EV"
+	return nm
 
 
 func sym_count(sym: int) -> int:
 	var n := 0
-	for c in 3:
-		for r in 3:
-			if grid[c][r] == sym:
-				n += 1
+	for i in dice_count():
+		if dice[i] == sym:
+			n += 1
 	return n
 
 
-func press(sym: int) -> void:
-	if reel != "pending" or press_left <= 0 or sym_count(sym) < 2:
+func press(i: int) -> void:
+	# Zar Presi: o yüzü gösteren tüm zarlar bedava yeniden atılır
+	if dice_state != "pending" or press_left <= 0 or i < 0 or i >= dice_count():
 		return
+	var sym: int = dice[i]
 	press_left -= 1
-	for c in 3:
-		for r in 3:
-			if grid[c][r] == sym:
-				grid[c][r] = roll_symbol(-1)
-		reel_kick[c] = 0.16
-	eval_lines()
+	var keep: Array = dice_lock.duplicate()
+	var hit: Array = []
+	for j in dice_count():
+		hit.append(dice[j] == sym)
+		dice_lock[j] = not hit[j]       # sadece o yüzdekiler yuvarlansın
+	start_roll(false)
+	for j in dice_count():
+		dice_lock[j] = false if hit[j] else keep[j]
 	shake = 4.0
 	sfx("boom")
 
 
 func collect() -> void:
-	if reel != "pending":
+	if dice_state != "pending":
 		return
+	var groups := dice_groups()
 	var free := bench_free()
 	var got := 0
 	var best := 0
-	for L in lines:
+	for g in groups:
 		if got >= free:
 			break
-		var rar := roll_rarity()
-		if L.diag and chips.has("diag"):
-			rar = mini(4, rar + 1)
-		var r := new_robot(L.cls, rar)
+		var rar: int = roll_rarity() + int(g.n) - 3
+		if g.full and chips.has("diag"):
+			rar += 1
+		if dice_lucky:
+			rar += 1
+		rar = mini(4, rar)
+		var r := new_robot(g.cls, rar)
 		r.slot = first_free_slot()
 		robots.append(r)
 		best = maxi(best, rar)
 		var a := Vector2.ZERO
-		for p in LINES[L.i]:
-			a += REEL_O + Vector2(p.x * RCELL + RCELL * 0.5, p.y * RCELL + RCELL * 0.5)
-		a /= 3.0
+		for i in g.idx:
+			a += die_home(i)
+		a /= float(g.idx.size())
 		r.born = t + 0.5 + got * 0.12
-		ui_fx.append({"k": "fly", "cls": L.cls, "rar": rar, "a": a, "b": slot_rect(r.slot).get_center() + Vector2(0, -8), "t": -got * 0.12, "dur": 0.5, "done": false})
+		ui_fx.append({"k": "fly", "cls": g.cls, "rar": rar, "a": a, "b": slot_rect(r.slot).get_center() + Vector2(0, -8), "t": -got * 0.12, "dur": 0.5, "done": false})
 		got += 1
-	if lines.is_empty():
+		if g.n >= 5:
+			flash_white = 0.4
+			shake = 8.0
+			show_banner("%s!  %s %s" % [dice_label(g), RAR[rar][0].to_upper(), CLS[g.cls].name.to_upper()], C_GOLD)
+	dice_last = []
+	for g in groups:
+		dice_last.append_array(g.idx)
+	if groups.is_empty():
 		var ref := int(last_cost * 0.3)
 		gold += ref
-		add_text(REEL_O + Vector2(144, 150), "Hat yok: +%d iade" % ref, C_DIM, 16)
+		add_text(TRAY.get_center() + Vector2(0, 10), "Üçlü yok: +%d iade" % ref, C_DIM, 16)
 	else:
 		sfx("win")
+		dice_result_fx = 0.8
 		if best >= 3:
 			sfx("level")
-			flash_white = 0.35
+			flash_white = maxf(flash_white, 0.35)
 			show_banner("%s robot çıktı!" % RAR[best][0].to_upper(), RAR[best][1])
-		if got < lines.size():
-			show_banner("Raf doldu, %d robot kayboldu." % (lines.size() - got), C_RED)
-	flash_lines = lines.duplicate()
-	line_flash = 0.7
-	lines.clear()
-	reel = "idle"
+		if got < groups.size():
+			show_banner("Raf doldu, %d robot kayboldu." % (groups.size() - got), C_RED)
+	for i in dice_count():
+		dice_lock[i] = false
+	dice_state = "idle"
 	if tut_step == 1:
 		tut_step = 2
 	if total_spins >= next_chip_at:
@@ -287,11 +385,3 @@ func take_chip(id: String) -> void:
 	modal_data = null
 	show_banner("Çip takıldı: %s" % chip_def(id).name, C_BLUE)
 	sfx("coin")
-
-
-# ================================================================ INPUT
-func reel_cell_at(p: Vector2) -> Vector2i:
-	var q := (p - REEL_O) / RCELL
-	if q.x < 0 or q.y < 0 or q.x >= 3 or q.y >= 3:
-		return Vector2i(-1, -1)
-	return Vector2i(int(q.x), int(q.y))
