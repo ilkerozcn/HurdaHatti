@@ -185,6 +185,13 @@ func start_wave() -> void:
 			r.aura = 1.0
 			r.lunge = 0.0
 			r.energy = 20.0
+			r.dmg_aura = 1.0
+			r.first_crit = bool(r.s.get("first_crit", false))
+			if r.brand == 1 and brand_lv(1) >= 3:
+				r.energy = 50.0
+			if r.brand == 0 and brand_lv(0) >= 2:
+				r.shield = r.s.hp * 0.15
+				brand_hit("demir_kalkan")
 			r.atk_t = 0.0
 			r.aim = false
 			r.jam = false
@@ -229,7 +236,19 @@ func wave_cleared() -> void:
 	var interest := 0
 	if chips.has("interest"):
 		interest = mini(25, int(gold * 0.15))
+	if brand_lv(3) >= 2:
+		# Pas Kardeşleri 4: hurda faizi
+		interest += mini(20, int(gold * 0.10))
+		brand_hit("pas_faiz")
 	gold += inc + interest
+	var pas_up = null
+	if brand_lv(3) >= 3:
+		# Pas Kardeşleri 6: rastgele bir üyesi +1 Sv
+		var pas: Array = robots.filter(func(x): return x.loc == "field" and x.brand == 3)
+		if not pas.is_empty():
+			pas_up = pas[rng.randi_range(0, pas.size() - 1)]
+			pas_up.xp += 1
+			brand_hit("pas_seviye")
 	reactor_hp = minf(reactor_max, reactor_hp + reactor_max * 0.15)
 	next_wave_mod = {}
 	wrecks.clear()
@@ -254,7 +273,11 @@ func wave_cleared() -> void:
 	var msg := "DALGA TEMİZLENDİ  +%d hurda" % inc
 	if interest > 0:
 		msg += "  (+%d faiz)" % interest
+	if pas_up != null:
+		msg += "  ·  %s +1 Sv" % rname(pas_up)
 	next_wave(msg, C_GREEN, "win")
+	if pas_up != null and modal == "":
+		check_star(pas_up)
 
 
 func wave_lost() -> void:

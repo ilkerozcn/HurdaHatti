@@ -28,6 +28,14 @@ func sim(dt: float) -> void:
 					o.aura = maxf(o.aura, 1.0 + r.s.aura)
 	for r in alive_r:
 		r.jam = false
+		r.dmg_aura = 1.0
+	if brand_lv(4) >= 2:
+		# Yeşil Çark 4: 120 px içindeki dostlara +%10 hasar
+		for r in alive_r:
+			if r.brand == 4:
+				for o in alive_r:
+					if o.pos.distance_to(r.pos) <= 120.0:
+						o.dmg_aura = 1.1
 	for e in enemies:
 		if e.type == "jammer" and not e.dead:
 			for r in alive_r:

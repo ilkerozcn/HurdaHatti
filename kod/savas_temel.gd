@@ -247,8 +247,13 @@ func hit_enemy(e: Dictionary, r: Dictionary, mult: float, proc: bool) -> void:
 	if e.dead:
 		return
 	var s: Dictionary = r.s
-	var dmg: float = s.atk * mult
+	var dmg: float = s.atk * mult * float(r.get("dmg_aura", 1.0))
 	var crit: bool = rng.randf() < s.crit
+	if r.get("first_crit", false):
+		# Kuzgun İşleri 6: ilk vuruş garanti kritik
+		r.first_crit = false
+		crit = true
+		brand_hit("kuzgun_ilk_kritik")
 	if crit:
 		dmg *= s.critm
 	if s.exec > 1.0 and e.hp < e.maxhp * 0.35:
@@ -271,6 +276,8 @@ func hit_enemy(e: Dictionary, r: Dictionary, mult: float, proc: bool) -> void:
 	if proc and s.zap > 0.0 and rng.randf() < s.zap:
 		var o = nearest_enemy(e.pos, 140.0, e)
 		if o != null:
+			if r.brand == 1 and brand_lv(1) >= 2:
+				brand_hit("volt_sok")
 			fx.append({"k": "bolt", "pts": PackedVector2Array([e.pos, o.pos]), "t": 0.14, "t0": 0.14, "col": C_GOLD})
 			hit_enemy(o, r, 0.6, false)
 
@@ -304,6 +311,8 @@ func kill(e: Dictionary, r) -> void:
 	var g: int = e.reward + chip_count("bounty")
 	if r != null:
 		g += r.s.loot
+		if r.brand == 3 and brand_lv(3) >= 1:
+			brand_hit("pas_hurda")
 		if r.loot_t > 0.0:
 			g *= 3
 	if sector == 1:
@@ -555,7 +564,9 @@ func hurt_robot(r: Dictionary, dmg: float, src) -> void:
 		if r.s.revive and not r.revived:
 			r.revived = true
 			r.hp = r.s.hp * 0.4
-			add_text(r.pos + Vector2(0, -30), "YEDEK PİL!", C_GREEN, 13)
+			add_text(r.pos + Vector2(0, -30), "YEDEK PİL!" if r.brand != 0 or brand_lv(0) < 3 else "DEMİR İRADE!", C_GREEN, 13)
+			if r.brand == 0 and brand_lv(0) >= 3:
+				brand_hit("demir_kalkis")
 			add_ring(r.pos, C_GREEN, 40.0)
 		else:
 			r.alive = false
@@ -567,6 +578,13 @@ func hurt_robot(r: Dictionary, dmg: float, src) -> void:
 				add_part(r.pos, CLS[r.cls].color, 180.0)
 			add_part(r.pos, C_TEXT, 100.0)
 			sfx("boom")
+			if brand_lv(4) >= 3:
+				# Yeşil Çark 6: düşen dostun yakınındakiler onarılır
+				for o in robots:
+					if o != r and o.loc == "field" and o.alive and o.pos.distance_to(r.pos) <= 150.0:
+						o.hp = minf(o.s.hp, o.hp + o.s.hp * 0.25)
+						fx.append({"k": "beam", "a": r.pos, "b": o.pos, "t": 0.3, "t0": 0.3, "col": BRANDS[4][1]})
+						brand_hit("yesil_onarim")
 
 
 func upd_shots(dt: float) -> void:

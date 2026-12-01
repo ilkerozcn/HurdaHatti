@@ -267,17 +267,19 @@ func draw_field() -> void:
 	if state == "prep":
 		update_brands()
 	var by := FIELD.position.y + 10
-	for i in 3:
+	for i in BRANDS.size():
 		var n: int = brand_cnt[i]
-		var br := Rect2(FIELD.position.x + 8, by + i * 24, 150, 20)
-		var on := n >= 2
-		draw_rect(br, Color(BRANDS[i][1], 0.25 if on else 0.08))
-		draw_rect(Rect2(br.position, Vector2(4, 20)), BRANDS[i][1])
-		txt(br.position + Vector2(10, 15), "%s %d" % [BRANDS[i][0], n], 12, C_TEXT if on else C_DIM)
+		var lv := brand_lv(i)
+		var br := Rect2(FIELD.position.x + 8, by + i * 22, 168, 19)
+		var on := lv > 0
+		draw_rect(br, Color(BRANDS[i][1], 0.28 if on else 0.08))
+		draw_rect(Rect2(br.position, Vector2(4, br.size.y)), BRANDS[i][1])
+		brand_emblem(br.position + Vector2(12, 9), i, 1.0)
+		txt(br.position + Vector2(22, 14), "%s %d" % [BRANDS[i][0], n], 12, C_TEXT if on else C_DIM)
 		for k in 3:
-			var need: int = [2, 4, 6][k]
-			draw_rect(Rect2(br.end.x - 36 + k * 11, br.position.y + 6, 8, 8), BRANDS[i][1] if n >= need else Color(1, 1, 1, 0.15))
-		add_tip(br, "%s\nSahada 2 / 4 / 6 robot: %s +%%10 / +%%25 / +%%45%s" % [BRANDS[i][0], BRANDS[i][2], (" (4+: kritik +%10)" if i == 2 else "")])
+			var need: int = BRAND_NEED[k]
+			draw_rect(Rect2(br.end.x - 36 + k * 11, br.position.y + 5, 8, 8), BRANDS[i][1] if n >= need else Color(1, 1, 1, 0.15))
+		add_tip(br, brand_tip(i))
 	if state == "prep":
 		draw_preview()
 
@@ -343,6 +345,41 @@ func robot_frame(r: Dictionary, battle: bool) -> int:
 	if r.moving:
 		return 4 + int(t * 11.0 + r.id) % 4
 	return idle
+
+
+func brand_tip(i: int) -> String:
+	var n: int = brand_cnt[i]
+	var lv := brand_lv(i)
+	var s := "%s — %s\nSahada aynı markadan robot sayısına göre:" % [BRANDS[i][0], BRANDS[i][2]]
+	for k in 3:
+		var mark := "✓" if lv > k else "·"
+		s += "\n%s %d robot: %s" % [mark, BRAND_NEED[k], BRANDS[i][3][k]]
+	if lv < 3:
+		s += "\nSonraki kademe için %d robot daha." % (BRAND_NEED[lv] - n)
+	return s
+
+
+func brand_emblem(c: Vector2, i: int, alpha := 1.0) -> void:
+	# küçük kalkan biçimli marka arması (her markanın kendi simgesi)
+	var col: Color = BRANDS[i][1]
+	var pts := PackedVector2Array([c + Vector2(-5, -6), c + Vector2(5, -6), c + Vector2(5, 1), c + Vector2(0, 6), c + Vector2(-5, 1)])
+	draw_colored_polygon(pts, Color(0.06, 0.06, 0.09, alpha))
+	var inner := PackedVector2Array([c + Vector2(-4, -5), c + Vector2(4, -5), c + Vector2(4, 0.5), c + Vector2(0, 4.5), c + Vector2(-4, 0.5)])
+	draw_colored_polygon(inner, Color(col, alpha))
+	var ic := Color(0.06, 0.06, 0.09, alpha)
+	match i:
+		0:  # yumruk
+			draw_rect(Rect2(c + Vector2(-2, -3), Vector2(4, 4)), ic)
+		1:  # şimşek
+			draw_polyline(PackedVector2Array([c + Vector2(1, -4), c + Vector2(-1, -1), c + Vector2(1, 0), c + Vector2(-1, 3)]), ic, 1.0)
+		2:  # kuzgun gözü
+			draw_rect(Rect2(c + Vector2(-3, -2), Vector2(6, 2)), ic)
+			draw_rect(Rect2(c + Vector2(0, -2), Vector2(1, 2)), Color(1, 1, 1, alpha))
+		3:  # dişli
+			draw_circle(c + Vector2(0, -1), 2.2, ic)
+		4:  # yaprak/çark
+			draw_line(c + Vector2(-2, 2), c + Vector2(2, -3), ic, 1.0)
+			draw_line(c + Vector2(-2, -3), c + Vector2(2, 2), ic, 1.0)
 
 
 func draw_lock_icon(p: Vector2, alpha := 1.0) -> void:
@@ -458,8 +495,7 @@ func draw_robot(r: Dictionary, p: Vector2, sc: float, alpha: float, battle: bool
 	if (r.flash > 0.0 and battle) or r.evo_t > 0.0:
 		var wa := 0.85 if r.evo_t <= 0.0 else clampf(sin(r.evo_t / 1.2 * PI) * 1.2, 0.0, 1.0)
 		spr_feet(rtex_w(r, 14 if r.evo_t <= 0.0 else 0), feet, Vector2(sx, sy), rot, Color(1, 1, 1, wa))
-	draw_rect(Rect2(p + Vector2(-24, 14), Vector2(6, 6)), Color(0, 0, 0, alpha))
-	draw_rect(Rect2(p + Vector2(-23, 15), Vector2(4, 4)), Color(BRANDS[r.brand][1], alpha))
+	brand_emblem(p + Vector2(-22, 16), r.brand, alpha)
 	lvl_badge(p + Vector2(0, -56 if battle else (-36 if r.star < 3 else -40)), r, alpha)
 	if r.get("lock", false) and not battle:
 		draw_lock_icon(p + Vector2(16, 8), alpha)

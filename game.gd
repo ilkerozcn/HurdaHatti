@@ -67,6 +67,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
+		if a == "--brandtest":
+			brand_test()
+			state = "menu"
+			get_tree().quit()
+			return
 		if a == "--absorbtest":
 			absorb_test()
 			state = "menu"

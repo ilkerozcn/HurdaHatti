@@ -97,7 +97,7 @@ func apply_item(r: Dictionary) -> void:
 			r.trait = tr
 			show_banner("Yeni özellik: %s" % TRAITS[tr][0], C_BLUE)
 		"rebrand":
-			r.brand = (r.brand + 1) % 3
+			r.brand = (r.brand + 1) % BRANDS.size()
 	applying = null
 	selected = r
 	var p := robot_screen_pos(r)

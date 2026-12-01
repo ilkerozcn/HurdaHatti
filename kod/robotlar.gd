@@ -7,14 +7,14 @@ extends "res://kod/gorsel.gd"
 # ================================================================ ROBOTS
 func new_robot(cls: int, rar: int) -> Dictionary:
 	var r := {
-		"id": next_id, "cls": cls, "rar": rar, "brand": rng.randi_range(0, 2), "xp": 0, "star": 1, "branch": -1,
+		"id": next_id, "cls": cls, "rar": rar, "brand": rng.randi_range(0, BRANDS.size() - 1), "xp": 0, "star": 1, "branch": -1,
 		"trait": rng.randi_range(0, TRAITS.size() - 1), "trait2": -1, "mods": {},
 		"loc": "bench", "cell": Vector2i(-1, -1), "slot": -1,
 		"pos": Vector2.ZERO, "hp": 1.0, "cd": 0.0, "alive": true, "shield": 0.0, "revived": false,
 		"flash": 0.0, "tgt": null, "aura": 1.0, "lunge": 0.0, "s": {}, "born": t, "dmg_total": 0.0, "moving": false,
 		"energy": 0.0, "skill_t": 0.0, "skill_act": "", "skill_tick": 0.0, "cast_t": 0.0, "od_t": 0.0, "od_amt": 0.0,
 		"inv_t": 0.0, "loot_t": 0.0, "refl_t": 0.0, "evo_t": 0.0, "atk_t": 0.0, "aim": false, "jam": false, "frozen_t": 0.0, "build_cd": 1.5,
-		"absorbed": {}, "inf": -1, "lock": false,
+		"absorbed": {}, "inf": -1, "lock": false, "dmg_aura": 1.0, "first_crit": false,
 	}
 	next_id += 1
 	return r
@@ -132,20 +132,26 @@ func robot_screen_pos(r: Dictionary) -> Vector2:
 
 
 func update_brands() -> void:
-	brand_cnt = [0, 0, 0]
+	brand_cnt = []
+	brand_cnt.resize(BRANDS.size())
+	brand_cnt.fill(0)
 	for r in robots:
 		if r.loc == "field":
 			brand_cnt[r.brand] += 1
 
 
-func brand_tier(n: int) -> float:
-	if n >= 6:
-		return 0.45
-	if n >= 4:
-		return 0.25
-	if n >= 2:
-		return 0.10
-	return 0.0
+func brand_hit(k: String) -> void:
+	brand_stats[k] = int(brand_stats.get(k, 0)) + 1
+
+
+func brand_lv(b: int) -> int:
+	# 0 = kapalı, 1/2/3 = 2/4/6 robot kademesi
+	var n: int = brand_cnt[b]
+	var lv := 0
+	for k in BRAND_NEED.size():
+		if n >= BRAND_NEED[k]:
+			lv = k + 1
+	return lv
 
 
 func chip_count(id: String) -> int:
@@ -164,7 +170,7 @@ func calc(r: Dictionary) -> Dictionary:
 		"leash": c.leash, "move": c.move,
 		"aoe": 50.0 if r.cls == 6 else 0.0, "summon": 1.0, "turrets": 2, "drones": 2, "mine_mode": false,
 		"mine_cd": 4.0, "burn": false, "boss_bonus": 0.0,
-		"splash": 0.0, "builds": false, "summons": false,
+		"splash": 0.0, "builds": false, "summons": false, "energy_mult": 1.0, "first_crit": false,
 	}
 	if r.cls == 0:
 		s.taunt = 110.0
@@ -313,17 +319,34 @@ func calc(r: Dictionary) -> Dictionary:
 				s.range *= 1.0 + 0.1 * lv
 				s.summon *= 1.0 + 0.05 * lv
 	if r.loc == "field":
-		var bc: int = brand_cnt[r.brand]
-		var bt := brand_tier(bc)
+		var bl := brand_lv(r.brand)
 		match r.brand:
-			0:
-				s.hp *= 1.0 + bt
-			1:
-				s.aspd *= 1.0 + bt
-			2:
-				s.atk *= 1.0 + bt
-				if bc >= 4:
-					s.crit += 0.1
+			0:  # Demir Yumruk
+				if bl >= 1:
+					s.hp *= 1.2
+				if bl >= 3:
+					s.revive = true
+			1:  # Volt Atölyesi
+				if bl >= 1:
+					s.aspd *= 1.15
+				if bl >= 2:
+					s.zap = maxf(s.zap, 0.2)
+				if bl >= 3:
+					s.energy_mult = 1.4
+			2:  # Kuzgun İşleri
+				if bl >= 1:
+					s.crit += 0.12
+				if bl >= 2:
+					s.critm += 0.6
+				if bl >= 3:
+					s.exec = maxf(s.exec, 2.0)
+					s.first_crit = true
+			3:  # Pas Kardeşleri
+				if bl >= 1:
+					s.loot += 1
+			4:  # Yeşil Çark
+				if bl >= 1:
+					s.regen += 0.01
 	s.atk *= 1.0 + 0.12 * chip_count("edge")
 	s.aspd *= 1.0 + 0.12 * chip_count("overclock")
 	if chips.has("repair"):
@@ -674,7 +697,7 @@ func skill_of(r: Dictionary) -> String:
 func add_energy(r: Dictionary, x: float) -> void:
 	if r.jam:
 		return
-	r.energy = minf(100.0, r.energy + x)
+	r.energy = minf(100.0, r.energy + x * float(r.s.get("energy_mult", 1.0)))
 
 
 # ================================================================ INPUT

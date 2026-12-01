@@ -17,7 +17,10 @@ TEMEL OYUN
   (en çok emdiğin yabancı sınıftan aşı, ör. Tesla emen Kalkan → Şoklu Kalkan).
   Sv.7'de son form (daha güçlü yetenek, ikinci özellik).
 - YETENEK: enerji barı dolunca otomatik kullanılır. 18 farklı yetenek.
-- 6 sınıf, 5 nadirlik, 3 marka sinerjisi, 18 çip.
+- 6 sınıf, 5 nadirlik, 18 çip.
+- MARKALAR (5): sahada aynı markadan 2/4/6 robot olunca kademe kuralları açılır.
+  Demir Yumruk (dayanıklılık), Volt Atölyesi (elektrik), Kuzgun İşleri (suikast),
+  Pas Kardeşleri (hurda/ekonomi), Yeşil Çark (destek). Kurallar marka panelinin ipucunda.
 
 DERİNLİK
 - PAZAR: her dalga 4 teklif (sınıf güçlendirmeleri, Cila, Eğitim Çipi, mayınlar, reaktör...).
@@ -60,6 +63,9 @@ TESTLER
   kayıp savaş sayısı ve dalga başına savaş süresini özetler.
 - Godot --headless --path . -- --skilltest → 9 sınıf × tüm terfi yolları (hibritler dahil)
   × kademe; her kombinasyonu gerçek savaşta yetenek kullandırarak dener.
+- Godot --headless --path . -- --brandtest → her marka × 2/4/6 robot savaşı; kuralların
+  tetiklenme sayıları.
+- Godot --headless --path . -- --absorbtest → emme akışı senaryoları (10 kontrol).
 - bash araclar/cakisma_kontrol.sh → kalıtım zincirinde aynı isimli fonksiyon var mı
   (üstteki alttakini sessizce ezer!).
 - bash araclar/test_kopyasi.sh <klasör> [dosyalar] → testleri, belirtilen dosyaların

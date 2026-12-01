@@ -78,7 +78,8 @@ var preview := {}
 var banner := ""
 var banner_col := C_GOLD
 var banner_t := 0.0
-var brand_cnt := [0, 0, 0]
+var brand_cnt := [0, 0, 0, 0, 0]
+var brand_stats := {}               # marka kurallarının kaç kez tetiklendiği (--brandtest)
 
 var drag = null
 var drag_from := Vector2.ZERO

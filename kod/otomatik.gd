@@ -121,6 +121,49 @@ func shot_driver() -> void:
 	shot_step += 1
 
 
+# ================================================================ BRANDTEST
+func brand_test() -> void:
+	# Her marka × 2/4/6 robot: gerçek savaş, kuralların tetiklenme sayıları yazılır.
+	muted = true
+	var classes := [0, 2, 4, 1, 3, 5]
+	for b in BRANDS.size():
+		for k in 3:
+			var n: int = BRAND_NEED[k]
+			new_run()
+			robots.clear()
+			field_limit = 9
+			wave = 6
+			gold = 200
+			brand_stats = {}
+			for i in n:
+				var r := new_robot(classes[i % classes.size()], 3)
+				r.brand = b
+				r.loc = "field"
+				robots.append(r)
+				r.cell = free_cell_for(r)
+			update_brands()
+			var probe: Dictionary = robots[0]
+			var base_s := calc(probe)
+			preview = build_wave(wave)
+			start_wave()
+			var e0: float = probe.energy
+			var sh0: float = probe.shield
+			var max_aura := 1.0
+			var result := "?"
+			for step in 2700:
+				sim(1.0 / 30.0)
+				upd_fx(1.0 / 30.0)
+				for r in robots:
+					max_aura = maxf(max_aura, float(r.get("dmg_aura", 1.0)))
+				if state != "battle":
+					break
+			result = "kaybetti" if reactor_hp < reactor_max else "kazandı"
+			print("%-15s %d robot (kademe %d) | %s | can %d atk %d hız %.2f krit %.2f kritH %.1f | başta enerji %d kalkan %d | aura %.2f | tetik %s" % [
+				BRANDS[b][0], n, brand_lv(b), result, base_s.hp, base_s.atk, base_s.aspd, base_s.crit, base_s.critm, e0, sh0, max_aura, str(brand_stats)])
+			modal = ""
+	print("BRANDTEST BİTTİ")
+
+
 # ================================================================ ABSORBTEST
 func absorb_test() -> void:
 	# Emme akışını senaryo senaryo dener; her satır GEÇTİ ya da KALDI yazar.

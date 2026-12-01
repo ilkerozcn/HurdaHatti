@@ -402,6 +402,7 @@ func draw_info() -> void:
 	txt(Vector2(118 + nm_w, 524), "(%s)" % c.name if r.branch >= 0 and r.branch != HYBRID else "", 12, C_DIM)
 	txt(Vector2(110, 542), RAR[r.rar][0], 13, rar_color(r.rar), 0, -1, 2)
 	txt(Vector2(170, 542), BRANDS[r.brand][0], 13, BRANDS[r.brand][1], 0, -1, 2)
+	add_tip(Rect2(166, 530, 126, 16), brand_tip(r.brand))
 	txt(Vector2(300, 542), "Satış: %d" % sell_value(r), 12, C_DIM)
 	var st := "CAN %d   ATK %d   HIZ %.2f/sn   MENZİL %d" % [s.hp, s.atk, s.aspd, s.range]
 	if r.cls == 5:

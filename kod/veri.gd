@@ -122,11 +122,16 @@ const MODS := [
 	["Uzun Anten", "Menzil +%10, dron gücü +%5 / seviye"],
 ]
 
+# Markalar: sahada aynı markadan 2 / 4 / 6 robot olunca kademe kuralları açılır.
+# [ad, renk, tema, [2 robot, 4 robot, 6 robot]]
 const BRANDS := [
-	["Demir Yumruk", Color("#e0674a"), "Can"],
-	["Volt Atölyesi", Color("#4ab3e0"), "Saldırı hızı"],
-	["Kuzgun İşleri", Color("#b17ae8"), "ATK"],
+	["Demir Yumruk", Color("#e0674a"), "Dayanıklılık", ["Can +%20.", "Savaş başında canlarının %15'i kadar kalkan.", "Her biri savaşta bir kez %40 canla ayağa kalkar."]],
+	["Volt Atölyesi", Color("#4ab3e0"), "Elektrik", ["Saldırı hızı +%15.", "Vuruşların %20'si yakındaki düşmana şok sektirir.", "Savaşa %50 enerjiyle başlarlar, enerji %40 hızlı dolar."]],
+	["Kuzgun İşleri", Color("#b17ae8"), "Suikast", ["Kritik şansı +%12.", "Kritik hasarı +0.6.", "Canı %35'in altındaki düşmana ×2 hasar; ilk vuruş garanti kritik."]],
+	["Pas Kardeşleri", Color("#e0a040"), "Hurda", ["Öldürme başına +1 hurda.", "Dalga sonunda elindeki hurdanın %10'u kadar faiz (en çok 20).", "Kazanılan her savaştan sonra rastgele bir Pas Kardeşleri robotu +1 Sv."]],
+	["Yeşil Çark", Color("#6ed07a"), "Destek", ["Saniyede canın %1'i yenilenir.", "120 px içindeki tüm dostlara +%10 hasar.", "Bir dost düşünce yakınındakiler canlarının %25'i kadar onarılır."]],
 ]
+const BRAND_NEED := [2, 4, 6]
 
 const RAR := [
 	["Paslı", Color("#a39588"), 1.0],
