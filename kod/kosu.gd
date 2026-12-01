@@ -66,6 +66,7 @@ func new_run() -> void:
 	for c in 3:
 		for r in 3:
 			grid[c][r] = roster[rng.randi_range(0, 5)]
+			grid_br[c][r] = rng.randi_range(0, BRANDS.size() - 1)
 	reel = "idle"
 	lines.clear()
 	selected = null

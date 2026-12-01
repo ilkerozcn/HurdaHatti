@@ -52,6 +52,10 @@ var joker_cls := 0
 var gained_cores := 0
 
 var grid := [[0, 1, 2], [3, 4, 5], [1, 2, 0]]
+var grid_br := [[0, 1, 2], [3, 4, 0], [1, 2, 3]]   # her hücrenin markası (-1 = Joker, her markaya uyar)
+var lever_t := 9.0                 # kol çekileli geçen süre (yay animasyonu)
+var slot_parts: Array = []         # makine kıvılcımları/paraları (ekran uzayı)
+var lines_shown := 0               # sırayla açılan kazanan hat sayısı (efekt tetiklemek için)
 var reel := "idle"            # idle, spinning, pending
 var reel_t := [0.0, 0.0, 0.0]
 var reel_kick := [0.0, 0.0, 0.0]

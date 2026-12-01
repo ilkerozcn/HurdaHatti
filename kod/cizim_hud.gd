@@ -211,52 +211,115 @@ func draw_top() -> void:
 		txt(Vector2(1180, 30), "Kalan %d" % left, 15, C_RED, 0, -1, 2)
 
 # ---------------------------------------------------------------- SLOT PANEL
+func slot_bulbs(body: Rect2) -> void:
+	# kabinin etrafında ampul şeridi: boşta yavaş, dönerken hızlı kovalamaca, kazançta flaş
+	var pts: Array = []
+	var step := 22.0
+	var x := body.position.x + 8.0
+	while x < body.end.x - 6.0:
+		pts.append(Vector2(x, body.position.y + 4))
+		x += step
+	var y := body.position.y + 4.0 + step
+	while y < body.end.y - 6.0:
+		pts.append(Vector2(body.end.x - 4, y))
+		y += step
+	x = body.end.x - 8.0
+	while x > body.position.x + 6.0:
+		pts.append(Vector2(x, body.end.y - 4))
+		x -= step
+	y = body.end.y - 4.0 - step
+	while y > body.position.y + 6.0:
+		pts.append(Vector2(body.position.x + 4, y))
+		y -= step
+	var win := reel == "pending" and lines.size() > 0
+	var bl_col := C_GOLD
+	for L in lines:
+		if L.bline:
+			bl_col = BRANDS[L.br][1]
+	for i in pts.size():
+		var on := false
+		var col := C_GOLD
+		if reel == "spinning":
+			on = (i + int(t * 18.0)) % 3 == 0
+		elif win:
+			on = int(t * 8.0) % 2 == i % 2
+			col = bl_col if i % 2 == 0 else C_GOLD
+		else:
+			on = (i + int(t * 4.0)) % 5 == 0
+		if on:
+			draw_circle(pts[i], 7.0, Color(col, 0.18))
+			draw_circle(pts[i], 3.6, col)
+			draw_circle(pts[i] + Vector2(-1, -1), 1.3, Color(1, 1, 1, 0.8))
+		else:
+			draw_circle(pts[i], 3.2, Color("#4a3a1a"))
+
+
 func draw_slot() -> void:
 	var bodyc := Color("#2a2034")
 	var body := Rect2(10, 56, 400, 432)
 	panel(body, bodyc, Color("#6b4a3a"))
+	# metal iç kabin ve perçinler
+	draw_rect(body.grow(-12), Color("#241b2e"))
+	for rp in [Vector2(22, 68), Vector2(398, 68), Vector2(22, 476), Vector2(398, 476)]:
+		draw_circle(rp, 3.0, Color("#8a6a4a"))
+		draw_circle(rp + Vector2(-0.8, -0.8), 1.2, Color("#d8b888"))
+	slot_bulbs(body)
 	var win := Rect2(REEL_O - Vector2(10, 10), Vector2(RCELL * 3 + 20, RCELL * 3 + 20))
+	draw_rect(win.grow(4), Color("#3a2a1a"))
 	draw_rect(win, Color("#08070c"))
+	var tense: bool = reel == "spinning" and tension and reel_t[0] <= 0.0 and reel_t[1] <= 0.0 and reel_t[2] > 0.0
 	for c in 3:
-		draw_rect(Rect2(REEL_O.x + c * RCELL + 1, win.position.y, RCELL - 2, win.size.y), Color("#15131d"))
+		var colx: float = REEL_O.x + c * RCELL
+		var jit := 0.0
+		if tense and c == 2:
+			jit = sin(t * 70.0) * 1.5
+		draw_rect(Rect2(colx + 1, win.position.y, RCELL - 2, win.size.y), Color("#15131d"))
 		var spinning: bool = reel == "spinning" and reel_t[c] > 0.0
 		if spinning:
 			var pos: float = reel_pos[c]
 			var base := int(floor(pos))
 			for i in range(base - 3, base + 2):
-				var y := pos - i
-				if y < -1.0 or y > 3.0:
+				var yy := pos - i
+				if yy < -1.0 or yy > 3.0:
 					continue
-				var cell := Rect2(REEL_O + Vector2(c * RCELL + 4, y * RCELL + 4), Vector2(RCELL - 8, RCELL - 8))
-				draw_symbol(strip_sym(c, i), cell, true, 1.0)
+				var cell := Rect2(REEL_O + Vector2(c * RCELL + 4 + jit, yy * RCELL + 4), Vector2(RCELL - 8, RCELL - 8))
+				draw_symbol(strip_sym(c, i), cell, true, 1.0, strip_br(c, i))
+			# hız çizgileri
+			for k in 4:
+				var ly := fmod(t * 900.0 + k * 77.0 + c * 31.0, win.size.y)
+				draw_rect(Rect2(colx + 8 + k * 22, win.position.y + ly, 2, 26), Color(1, 1, 1, 0.07))
 		else:
 			var off := 0.0
 			var st: float = reel_stop[c]
 			if st < 0.7:
-				off = RCELL * 0.17 * sin(st * 22.0) * exp(-st * 8.0)
+				off = RCELL * 0.2 * sin(st * 22.0) * exp(-st * 8.0)
 			if reel_kick[c] > 0.0:
 				off = -RCELL * (reel_kick[c] / 0.16)
 			for r in range(-1 if reel_kick[c] > 0.0 else 0, 3):
 				var sym: int = grid[c][r] if r >= 0 else strip_sym(c, 77)
+				var br: int = grid_br[c][r] if r >= 0 else strip_br(c, 77)
 				var cell2 := Rect2(REEL_O + Vector2(c * RCELL + 4, r * RCELL + 4 + off), Vector2(RCELL - 8, RCELL - 8))
 				var won_cell := r >= 0 and reel == "pending" and cell_in_lines(c, r)
-				var k := 1.0 + ((0.05 + 0.04 * sin(t * 10.0)) if won_cell else 0.0)
-				draw_symbol(sym, cell2, false, k)
+				var k := 1.0 + ((0.06 + 0.05 * sin(t * 10.0)) if won_cell else 0.0)
+				draw_symbol(sym, cell2, false, k, br)
 				if reel == "pending" and lines.size() > 0 and not won_cell and r >= 0:
-					draw_rect(cell2, Color(0, 0, 0, 0.35))
+					draw_rect(cell2, Color(0, 0, 0, 0.45))
+		if tense and c == 2:
+			var pc := C_RED.lerp(C_GOLD, 0.5 + 0.5 * sin(t * 20.0))
+			draw_rect(Rect2(colx + 1, win.position.y, RCELL - 2, win.size.y), Color(pc, 0.9), false, 3.0)
 	# taşan sembolleri gizleyen kapaklar
-	draw_rect(Rect2(win.position.x - 2, win.position.y - RCELL - 6, win.size.x + 4, RCELL + 6), bodyc)
-	draw_rect(Rect2(win.position.x - 2, win.end.y, win.size.x + 4, RCELL), bodyc)
+	draw_rect(Rect2(win.position.x - 6, win.position.y - RCELL - 6, win.size.x + 12, RCELL + 2), Color("#241b2e"))
+	draw_rect(Rect2(win.position.x - 6, win.end.y + 4, win.size.x + 12, RCELL), Color("#241b2e"))
 	for i in 6:
-		var al := 0.4 - i * 0.065
+		var al := 0.45 - i * 0.07
 		draw_rect(Rect2(win.position.x, win.position.y + i * 4, win.size.x, 4), Color(0, 0, 0, al))
 		draw_rect(Rect2(win.position.x, win.end.y - (i + 1) * 4, win.size.x, 4), Color(0, 0, 0, al))
 	draw_colored_polygon(PackedVector2Array([win.position + Vector2(70, 0), win.position + Vector2(110, 0), win.position + Vector2(50, win.size.y), win.position + Vector2(10, win.size.y)]), Color(1, 1, 1, 0.035))
 	draw_rect(win, Color("#c09030"), false, 3.0)
-	draw_rect(win.grow(3), Color("#3a2a1a"), false, 2.0)
+	draw_rect(win.grow(4), Color("#1a120a"), false, 2.0)
 	for c in range(1, 3):
 		draw_rect(Rect2(REEL_O.x + c * RCELL - 1, win.position.y, 2, win.size.y), Color("#3a2a1a"))
-	# kazanan hatlar sırayla açılır
+	# kazanan hatlar sırayla açılır; marka hattı markanın renginde ve kalın
 	var show_lines: Array = lines if reel == "pending" else (flash_lines if line_flash > 0.0 else [])
 	for li in show_lines.size():
 		if reel == "pending" and line_reveal < li * 0.14:
@@ -269,26 +332,37 @@ func draw_slot() -> void:
 		var grow := clampf((line_reveal - li * 0.14) / 0.14, 0.0, 1.0) if reel == "pending" else 1.0
 		var a := pts[0] - dir * 30.0
 		var b := a.lerp(pts[2] + dir * 30.0, grow)
-		var col: Color = CLS[L.cls].color.lightened(0.35)
-		col.a = 0.7 + 0.3 * sin(t * 10.0)
-		draw_line(a, b, Color(0, 0, 0, 0.6), 11.0)
-		draw_line(a, b, col, 6.0)
-		draw_line(a, b, Color(1, 1, 1, 0.7), 2.0)
-	# başlık ve ışıklar
-	draw_rect(Rect2(30, 64, 330, 30), Color("#1a1320"))
-	draw_rect(Rect2(30, 64, 330, 30), Color("#6b4a3a"), false, 2.0)
-	for i in 8:
-		var on := false
-		if reel == "spinning":
-			on = int(t * 14.0) % 8 == i or int(t * 14.0 + 4) % 8 == i
-		elif reel == "pending" and lines.size() > 0:
-			on = int(t * 6.0) % 2 == i % 2
+		var bl: bool = L.get("bline", false)
+		var col: Color = BRANDS[L.br][1].lightened(0.2) if bl else CLS[L.cls].color.lightened(0.35)
+		col.a = 0.75 + 0.25 * sin(t * 10.0)
+		draw_line(a, b, Color(0, 0, 0, 0.6), 15.0 if bl else 11.0)
+		draw_line(a, b, col, 10.0 if bl else 6.0)
+		draw_line(a, b, Color(1, 1, 1, 0.75), 2.0)
+		if bl and grow >= 1.0:
+			var tag := b + Vector2(-48, -22)
+			draw_rect(Rect2(tag, Vector2(96, 18)), Color(0.05, 0.05, 0.08, 0.9))
+			draw_rect(Rect2(tag, Vector2(96, 18)), BRANDS[L.br][1], false, 2.0)
+			txt(tag + Vector2(0, 14), "MARKA HATTI", 11, BRANDS[L.br][1].lightened(0.3), 1, 96)
+	# kıvılcımlar ve paralar
+	for sp in slot_parts:
+		var al2: float = clampf(sp.t / 0.3, 0.0, 1.0)
+		if sp.coin:
+			coin(sp.p, 4.0)
 		else:
-			on = int(t * 1.5) % 8 == i
-		var bp := Vector2(42 + i * 44, 79)
-		if i == 0 or i == 7:
-			draw_circle(bp, 5, C_GOLD if on else Color("#5a4418"))
-	txt(Vector2(30, 86), "HURDA MAKİNESİ", 18, C_GOLD, 1, 330, 3)
+			draw_rect(Rect2(sp.p - Vector2(1.5, 1.5), Vector2(3, 3)), Color(sp.col, al2))
+	# çifte kazanç
+	if reel == "pending" and lines.size() >= 2 and line_reveal > 0.3:
+		var big := "ÇİFTE KAZANÇ!" if lines.size() == 2 else "%d HAT!" % lines.size()
+		var sc := 1.0 + 0.08 * sin(t * 9.0)
+		txt(Vector2(win.position.x, win.get_center().y + 10), big, int(30 * sc), C_GOLD, 1, win.size.x, 6)
+	# tabela
+	var plate := Rect2(40, 64, 320, 30)
+	draw_rect(plate, Color("#1a1320"))
+	draw_rect(Rect2(plate.position, Vector2(plate.size.x, 3)), Color("#8a6a4a"))
+	draw_rect(plate, Color("#6b4a3a"), false, 2.0)
+	for rp2 in [plate.position + Vector2(7, 15), plate.end - Vector2(7, 15)]:
+		draw_circle(rp2, 2.5, Color("#c09030"))
+	txt(Vector2(plate.position.x, 86), "HURDA MAKİNESİ", 18, C_GOLD, 1, plate.size.x, 3)
 	if press_left > 0:
 		txt(Vector2(300, 108), "PRES %d" % press_left, 11, C_RED, 0, -1, 2)
 		add_tip(Rect2(296, 96, 60, 16), "Hidrolik Pres: sonuç gelince tabloda en az 2 kez görünen bir sembole tıkla, hepsi ezilip yenilenir.")
@@ -300,6 +374,11 @@ func draw_slot() -> void:
 					if grid[c2][r2] == grid[rc.x][rc.y]:
 						draw_rect(Rect2(REEL_O + Vector2(c2 * RCELL + 4, r2 * RCELL + 4), Vector2(RCELL - 8, RCELL - 8)), Color(1, 0.3, 0.2, 0.35))
 			tip = "PRES: bu sembolün %d kopyası ezilip yenilenir." % sym_count(grid[rc.x][rc.y])
+	# sembol ipucu: marka
+	if reel != "spinning":
+		var hc := reel_cell_at(mouse)
+		if hc.x >= 0 and tip == "" and grid[hc.x][hc.y] != JOKER:
+			tip = "%s · %s\nAynı sınıftan 3'lü hat = robot. Hattaki semboller aynı markadaysa MARKA HATTI: robot o markadan ve +1 nadirlik." % [CLS[grid[hc.x][hc.y]].name, BRANDS[grid_br[hc.x][hc.y]][0]]
 	# tekme
 	for c in 3:
 		var kr := Rect2(REEL_O.x + c * RCELL + 6, 410, RCELL - 12, 28)
@@ -323,51 +402,71 @@ func draw_slot() -> void:
 		if spins_used >= spins_total():
 			lab3 = "HAK BİTTİ"
 		button("spin", sb, lab3, blk == "" and modal == "", Color("#d0482f"), 18,
-			(blk if blk != "" else "Makineyi çevir. (Boşluk)\nBir hatta aynı 3 sembol gelirse o sınıftan robot çıkar. 8 hat var: 3 yatay, 3 dikey, 2 çapraz."))
+			(blk if blk != "" else "Makineyi çevir. (Boşluk)\nBir hatta aynı 3 sembol gelirse o sınıftan robot çıkar. 8 hat var: 3 yatay, 3 dikey, 2 çapraz.\nHattaki semboller aynı markadaysa MARKA HATTI: +1 nadirlik."))
 	draw_lever()
 
 
 func draw_lever() -> void:
-	var base := Vector2(392, 300)
-	var top := Vector2(392, 152 + 128 * lever)
-	draw_rect(Rect2(378, 284, 28, 44), Color("#1a1320"))
-	draw_rect(Rect2(380, 286, 24, 40), Color("#6b4a3a"))
-	draw_rect(Rect2(380, 286, 24, 3), Color("#8a6a4a"))
-	draw_line(base, top, Color("#16121f"), 8.0)
-	draw_line(base, top, Color("#a9b3cc"), 4.0)
-	draw_line(base + Vector2(-1, 0), top + Vector2(-1, 0), Color("#e4e9f2"), 1.0)
-	draw_circle(top, 12, Color("#16121f"))
-	draw_circle(top, 10, C_RED)
-	draw_circle(top + Vector2(-3, -3), 3.5, Color(1, 0.75, 0.75))
 	var can := reel == "idle" and spin_block() == "" and modal == "" and state == "prep"
+	var base := Vector2(392, 300)
+	var bob := sin(t * 3.0) * 3.0 if can and lever_t > 1.5 else 0.0
+	var top := Vector2(392, 152 + 128 * lever + bob)
+	# yuva
+	draw_rect(Rect2(376, 282, 32, 48), Color("#1a1320"))
+	draw_rect(Rect2(378, 284, 28, 44), Color("#6b4a3a"))
+	draw_rect(Rect2(378, 284, 28, 3), Color("#a07a5a"))
+	draw_rect(Rect2(382, 292, 20, 4), Color("#2a1e18"))
+	# krom çubuk
+	draw_line(base, top, Color("#16121f"), 9.0)
+	draw_line(base, top, Color("#7d86a2"), 5.0)
+	draw_line(base + Vector2(-1.5, 0), top + Vector2(-1.5, 0), Color("#e4e9f2"), 1.5)
+	draw_line(base + Vector2(1.5, 0), top + Vector2(1.5, 0), Color("#4a5068"), 1.0)
+	# ağır top
+	draw_circle(top + Vector2(2, 3), 13, Color(0, 0, 0, 0.35))
+	draw_circle(top, 13, Color("#16121f"))
+	draw_circle(top, 11, Color("#c02a30"))
+	draw_circle(top + Vector2(1, 2), 8, C_RED)
+	draw_circle(top + Vector2(-4, -4), 4, Color(1, 0.78, 0.78))
+	draw_circle(top + Vector2(-5, -5), 1.5, Color.WHITE)
 	var lr := Rect2(370, 136, 40, 196)
 	hits.append({"r": lr, "id": "lever", "en": can})
 	if lr.has_point(mouse) and can:
 		tip = "Kolu çek! (%d hurda)" % spin_cost()
 
 
-func draw_symbol(sym: int, r: Rect2, blur: bool, k := 1.0) -> void:
+func draw_symbol(sym: int, r: Rect2, blur: bool, k := 1.0, br := -1) -> void:
 	if k != 1.0:
 		var c := r.get_center()
 		r = Rect2(c - r.size * k * 0.5, r.size * k)
-	var bg: Color = Color("#3a2a5a") if sym == JOKER else CLS[sym].color.darkened(0.6)
-	draw_rect(r, bg.darkened(0.2))
-	draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.5)), bg)
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), bg.lightened(0.25))
-	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 3), Vector2(r.size.x, 3)), bg.darkened(0.45))
-	draw_rect(r, bg.darkened(0.55), false, 2.0)
+	# nötr metal hücre; sınıf rengi hafifçe, marka rengi çerçevede
+	var tint: Color = Color("#5a3a8a") if sym == JOKER else CLS[sym].color
+	draw_rect(r, Color("#1c1e28"))
+	draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.55)), Color("#262938"))
+	draw_rect(r.grow(-3), Color(tint, 0.16))
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), Color(1, 1, 1, 0.12))
+	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 3), Vector2(r.size.x, 3)), Color(0, 0, 0, 0.35))
+	if br >= 0:
+		var bc: Color = BRANDS[br][1]
+		draw_rect(r, Color(bc, 0.9), false, 3.0)
+		draw_rect(r.grow(-3), Color(bc, 0.25), false, 1.0)
+		brand_emblem(r.position + Vector2(10, 10) * k, br, 1.0)
+	else:
+		draw_rect(r, Color(tint.darkened(0.4), 0.9), false, 2.0)
 	var center := r.get_center()
-	ellipse(center + Vector2(0, 30 * k), 22 * k, 5 * k, Color(0, 0, 0, 0.35))
+	var feet := center + Vector2(0, r.size.y * 0.38)
+	ellipse(feet + Vector2(0, -2), 20 * k, 5 * k, Color(0, 0, 0, 0.35))
+	if sym == JOKER:
+		spr(tex_joker, center, 5.0 * k, Color.WHITE if not blur else Color(1, 1, 1, 0.55))
+		return
+	var tex: Texture2D = tex_robot[sym]
+	var sc: float = minf(2.6, (r.size.y * 0.8) / float(tex.get_height())) * (1.0 if k == 1.0 else 1.0)
 	if blur:
-		var tex: Texture2D = tex_joker if sym == JOKER else tex_robot[sym]
-		var sz := tex.get_size() * 3.0
-		draw_texture_rect(tex, Rect2(center - Vector2(sz.x * 0.5, sz.y * 0.85), Vector2(sz.x, sz.y * 1.5)), false, Color(1, 1, 1, 0.55))
+		var sz := tex.get_size() * sc
+		draw_texture_rect(tex, Rect2(feet - Vector2(sz.x * 0.5, sz.y * 1.3), Vector2(sz.x, sz.y * 1.5)), false, Color(1, 1, 1, 0.5))
 		for i in 3:
 			draw_rect(Rect2(r.position.x + 10 + i * 30, r.position.y, 2, r.size.y), Color(1, 1, 1, 0.05))
-	elif sym == JOKER:
-		spr(tex_joker, center, 5.0 * k)
 	else:
-		spr(tex_robot[sym], center + Vector2(0, -12), 3.0 * k)
+		spr_feet(tex, feet, Vector2(sc, sc))
 
 
 # ---------------------------------------------------------------- INFO PANEL

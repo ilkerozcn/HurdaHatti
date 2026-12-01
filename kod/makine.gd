@@ -37,6 +37,20 @@ func roll_symbol(hot: int) -> int:
 	return roster[rng.randi_range(0, 5)]
 
 
+func roll_brand(sym: int) -> int:
+	return -1 if sym == JOKER else rng.randi_range(0, BRANDS.size() - 1)
+
+
+func strip_br(c: int, i: int) -> int:
+	return int(absf(sin(float(i) * 7.31 + c * 41.7 + spin_seed * 0.031)) * 9973.0) % BRANDS.size()
+
+
+func slot_spark(p: Vector2, col: Color, n: int, spd := 160.0, coin := false) -> void:
+	for i in n:
+		var a := rng.randf() * TAU
+		slot_parts.append({"p": p, "v": Vector2(cos(a), sin(a) - 0.6) * rng.randf_range(spd * 0.4, spd), "t": rng.randf_range(0.4, 0.8), "col": col, "coin": coin and i % 2 == 0})
+
+
 func spin() -> void:
 	if reel == "pending" or reel == "spinning" or spin_block() != "":
 		return
@@ -51,7 +65,9 @@ func spin() -> void:
 	for c in 3:
 		for r in 3:
 			grid[c][r] = roll_symbol(hot)
+			grid_br[c][r] = roll_brand(grid[c][r])
 	lines.clear()
+	lines_shown = 0
 	reel = "spinning"
 	reel_t = [0.5, 0.75, 1.0]
 	reel_stop = [9.0, 9.0, 9.0]
@@ -65,7 +81,8 @@ func spin() -> void:
 	tension = pairs >= 2
 	if tension:
 		reel_t[2] += 0.5
-	lever = 1.0
+	lever_t = 0.0
+	shake = maxf(shake, 2.0)
 	sfx("lever")
 	if tut_step == 0:
 		tut_step = 1
@@ -92,6 +109,29 @@ func cell_in_lines(c: int, r: int) -> bool:
 
 
 func upd_reels(delta: float) -> void:
+	# kol: hızla aşağı iner, sonra yay gibi salınarak yerine döner
+	lever_t += delta
+	if lever_t < 0.12:
+		lever = lever_t / 0.12
+	else:
+		var lk := lever_t - 0.12
+		lever = clampf(exp(-lk * 5.0) * cos(lk * 13.0), -0.18, 1.0)
+	for sp in slot_parts:
+		sp.t -= delta
+		sp.v.y += 420.0 * delta
+		sp.p += sp.v * delta
+	slot_parts = slot_parts.filter(func(x): return x.t > 0.0)
+	# kazanan hatlar sırayla açılırken her hat için kıvılcım + para
+	if reel == "pending":
+		var nshow := mini(lines.size(), int(line_reveal / 0.14) + 1)
+		while lines_shown < nshow:
+			var L: Dictionary = lines[lines_shown]
+			var col: Color = BRANDS[L.br][1] if L.bline else CLS[L.cls].color.lightened(0.3)
+			for p in LINES[L.i]:
+				slot_spark(REEL_O + Vector2(p.x * RCELL + RCELL * 0.5, p.y * RCELL + RCELL * 0.5), col, 5, 180.0, true)
+			if L.bline:
+				sfx("brand")
+			lines_shown += 1
 	for c in 3:
 		reel_kick[c] = maxf(0.0, reel_kick[c] - delta)
 		reel_stop[c] += delta
@@ -105,6 +145,7 @@ func upd_reels(delta: float) -> void:
 			if reel_t[c] <= 0.0:
 				reel_stop[c] = 0.0
 				sfx("stop")
+				slot_spark(Vector2(REEL_O.x + c * RCELL + RCELL * 0.5, REEL_O.y + 3 * RCELL - 4), Color("#ffd447"), 6, 110.0)
 				shake = maxf(shake, 1.5)
 			else:
 				done = false
@@ -140,7 +181,20 @@ func eval_lines() -> void:
 		if ok:
 			if cls == -1:
 				cls = joker_cls
-			lines.append({"i": i, "cls": cls, "diag": i >= 6})
+			var bc := {}
+			for p2 in LINES[i]:
+				var b2: int = grid_br[p2.x][p2.y]
+				if b2 >= 0:
+					bc[b2] = int(bc.get(b2, 0)) + 1
+			var br := rng.randi_range(0, BRANDS.size() - 1)
+			var bn := 0
+			for k in bc:
+				if bc[k] > bn:
+					bn = bc[k]
+					br = int(k)
+			# Joker her markaya uyar: kalan semboller tek markadaysa MARKA HATTI
+			var bline: bool = bc.size() == 1
+			lines.append({"i": i, "cls": cls, "diag": i >= 6, "br": br, "bline": bline})
 
 
 func kick(c: int) -> void:
@@ -156,6 +210,10 @@ func kick(c: int) -> void:
 	grid[c][2] = grid[c][1]
 	grid[c][1] = grid[c][0]
 	grid[c][0] = roll_symbol(-1)
+	grid_br[c][2] = grid_br[c][1]
+	grid_br[c][1] = grid_br[c][0]
+	grid_br[c][0] = roll_brand(grid[c][0])
+	lines_shown = 0
 	reel_kick[c] = 0.16
 	eval_lines()
 	sfx("stop")
@@ -180,6 +238,7 @@ func press(sym: int) -> void:
 		for r in 3:
 			if grid[c][r] == sym:
 				grid[c][r] = roll_symbol(-1)
+				grid_br[c][r] = roll_brand(grid[c][r])
 		reel_kick[c] = 0.16
 	eval_lines()
 	shake = 4.0
@@ -198,7 +257,13 @@ func collect() -> void:
 		var rar := roll_rarity()
 		if L.diag and chips.has("diag"):
 			rar = mini(4, rar + 1)
+		if L.bline:
+			rar = mini(4, rar + 1)
 		var r := new_robot(L.cls, rar)
+		r.brand = L.br
+		if L.bline:
+			show_banner("MARKA HATTI: %s %s  (+1 nadirlik)" % [BRANDS[L.br][0], CLS[L.cls].name], BRANDS[L.br][1])
+			sfx("brand")
 		r.slot = first_free_slot()
 		robots.append(r)
 		best = maxi(best, rar)

@@ -161,7 +161,6 @@ func _process(delta: float) -> void:
 	line_reveal += delta
 	wave_intro -= delta
 	fade = maxf(0.0, fade - delta * 2.5)
-	lever = maxf(0.0, lever - delta * 2.2)
 	reactor_flash = maxf(0.0, reactor_flash - delta)
 	shake = maxf(0.0, shake - delta * 25.0)
 	aberr = maxf(0.0, aberr - delta * 3.0)
