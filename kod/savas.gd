@@ -201,6 +201,8 @@ func upd_robot(r: Dictionary, dt: float) -> void:
 	var home := cell_center(r.cell)
 	var mvf := 0.85 if sector == 2 else 1.0
 	r.moving = false
+	if CLS[r.cls].kind == "ranged":
+		ranged_move(r, dt, mvf)
 	# taret kurma / dron yönetme: Mühendis, Dron Ustası ve bu aşıları alan hibritler
 	if r.cls == 7 or s.builds:
 		upd_builder(r, dt)
@@ -293,6 +295,53 @@ func upd_robot(r: Dictionary, dt: float) -> void:
 		if to_home.length() > 3.0:
 			r.pos += to_home.normalized() * minf(to_home.length(), s.move * mvf * dt)
 			r.moving = true
+
+
+func ranged_move(r: Dictionary, dt: float, mvf: float) -> void:
+	# Arena: menzilli robot menziline kadar ilerler; yakın dövüşçü yaklaşınca geri çekilir.
+	var s: Dictionary = r.s
+	var spd: float = s.move * mvf
+	if spd <= 0.0:
+		return
+	var step := Vector2.ZERO
+	# 1) yakın dövüşçü tehdidi: geri çekil
+	var threat = null
+	var td := KITE_DIST
+	for e in enemies:
+		if e.dead or e.fly or e.ranged:
+			continue
+		var d: float = r.pos.distance_to(e.pos)
+		if d < td:
+			td = d
+			threat = e
+	if threat != null and r.pos.x > FIELD.position.x + 40.0:
+		var away: Vector2 = (r.pos - threat.pos).normalized()
+		step = (away + Vector2(-0.6, 0)).normalized() * spd * dt
+	else:
+		# 2) Tamirci: menzil dışındaki en yaralı dosta git
+		var goal = null
+		var want: float = s.range * 0.9
+		if r.cls == 5:
+			var worst := 1.0
+			for o in robots:
+				if o != r and o.loc == "field" and o.alive and o.hp / o.s.hp < worst and o.hp < o.s.hp - 1.0:
+					worst = o.hp / o.s.hp
+					goal = o.pos
+		# 3) en yakın düşmanın menziline kadar ilerle
+		if goal == null:
+			var e2 = nearest_enemy(r.pos, 5000.0)
+			if e2 != null:
+				goal = e2.pos
+		if goal != null:
+			var dist: float = r.pos.distance_to(goal)
+			if dist > want:
+				step = (goal - r.pos).normalized() * minf(dist - want, spd * dt)
+	if step != Vector2.ZERO:
+		r.pos += step
+		r.pos.x = clampf(r.pos.x, FIELD.position.x + 30.0, FIELD.end.x - 30.0)
+		r.pos.y = clampf(r.pos.y, FIELD.position.y + 30.0, FIELD.end.y - 20.0)
+		r.walked = float(r.get("walked", 0.0)) + step.length()
+		r.moving = true
 
 
 func fire(r: Dictionary, e: Dictionary) -> void:

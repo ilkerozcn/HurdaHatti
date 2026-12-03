@@ -35,7 +35,7 @@ for log in logs:
         wins += m.group(1) == "ZAFER"
         waves.append(int(m.group(2)))
     losses_per_run.append(len(re.findall(r"KAYIP", log)))
-    for w, s in re.findall(r"W(\d+) temiz \| (\d+)s", log):
+    for w, s in re.findall(r"W(\d+) temiz \|(?:[^|]*\|)*? (\d+)s \|", log):
         times.setdefault(int(w), []).append(int(s))
     if "TAKILDI" in log:
         print("TAKILDI:", [l for l in log.splitlines() if "TAKILDI" in l][0][:200])

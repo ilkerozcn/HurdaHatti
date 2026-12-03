@@ -187,6 +187,7 @@ func start_wave() -> void:
 			r.lunge = 0.0
 			r.energy = 20.0
 			r.dmg_aura = 1.0
+			r.walked = 0.0
 			r.first_crit = bool(r.s.get("first_crit", false))
 			if r.brand == 1 and brand_lv(1) >= 3:
 				r.energy = 50.0
@@ -266,7 +267,11 @@ func wave_cleared() -> void:
 		for r in robots:
 			if r.loc == "field":
 				power += calc(r).atk
-		print("W%02d temiz | %ds | reaktör %d/%d | hurda %d | saha %d raf %d | toplam ATK %d | çip %s" % [wave, wave_time, reactor_hp, reactor_max, gold, field_count(), bench_count(), power, str(chips.keys())])
+		var walk := 0.0
+		for r in robots:
+			if r.loc == "field" and CLS[r.cls].kind == "ranged":
+				walk += float(r.get("walked", 0.0))
+		print("W%02d temiz | menzilli yürüdü %dpx | %ds | reaktör %d/%d | hurda %d | saha %d raf %d | toplam ATK %d | çip %s" % [wave, walk, wave_time, reactor_hp, reactor_max, gold, field_count(), bench_count(), power, str(chips.keys())])
 	if wave >= MAX_WAVE:
 		run_cores += 10
 		end_run(true)

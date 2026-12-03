@@ -14,7 +14,7 @@ func new_robot(cls: int, rar: int) -> Dictionary:
 		"flash": 0.0, "tgt": null, "aura": 1.0, "lunge": 0.0, "s": {}, "born": t, "dmg_total": 0.0, "moving": false,
 		"energy": 0.0, "skill_t": 0.0, "skill_act": "", "skill_tick": 0.0, "cast_t": 0.0, "od_t": 0.0, "od_amt": 0.0,
 		"inv_t": 0.0, "loot_t": 0.0, "refl_t": 0.0, "evo_t": 0.0, "atk_t": 0.0, "aim": false, "jam": false, "frozen_t": 0.0, "build_cd": 1.5,
-		"absorbed": {}, "inf": -1, "lock": false, "dmg_aura": 1.0, "first_crit": false,
+		"absorbed": {}, "inf": -1, "lock": false, "dmg_aura": 1.0, "first_crit": false, "walked": 0.0,
 	}
 	next_id += 1
 	return r

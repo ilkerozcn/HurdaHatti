@@ -25,10 +25,11 @@ const ARMY_BOSS_X := 1130.0
 const ARMY_ROWS := 7
 const ARMY_COL_GAP := 46.0
 const ARMY_BUDGET := 0.55      # eski akış bütçesinin oranı (hepsi birden geldikleri için daha az düşman)
-const ARMY_HP := 1.45          # buna karşılık daha dayanıklı
+const ARMY_HP := 1.6           # buna karşılık daha dayanıklı
 const ARMY_DMG := 1.25
 const ABSORB_TIME := 0.6       # emme animasyonu süresi (sn)
 const FINAL_TRIES := 3         # son dalga en fazla bu kadar denenir
+const KITE_DIST := 70.0        # menzilli robot bu mesafedeki yakın dövüşçüden geri çekilir
 const OVERTIME_AT := 45.0      # bu saniyeden sonra "aşırı ısınma": hasar her 10 sn'de ×1.5
 const LINES := [
 	[Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)],
@@ -56,21 +57,21 @@ const C_BLUE := Color("#4f9dff")
 const CLS := [
 	{"name": "Kalkan", "color": Color("#4f86e8"), "hp": 260.0, "atk": 10.0, "aspd": 0.8, "range": 30.0, "move": 75.0, "leash": 120.0, "kind": "melee",
 		"desc": "Ön safı tutar. Yakınındaki düşmanları üstüne çeker."},
-	{"name": "Nişancı", "color": Color("#eaa53a"), "hp": 95.0, "atk": 17.0, "aspd": 1.0, "range": 250.0, "move": 0.0, "leash": 0.0, "kind": "ranged",
+	{"name": "Nişancı", "color": Color("#eaa53a"), "hp": 95.0, "atk": 17.0, "aspd": 1.0, "range": 250.0, "move": 50.0, "leash": 0.0, "kind": "ranged",
 		"desc": "Yerinden kıpırdamaz, uzaktaki tek hedefe ateş eder."},
 	{"name": "Kesici", "color": Color("#e45555"), "hp": 150.0, "atk": 24.0, "aspd": 1.1, "range": 30.0, "move": 95.0, "leash": 180.0, "kind": "melee",
 		"desc": "Yüksek hasarlı yakın dövüşçü. Yakındaki düşmana koşar."},
-	{"name": "Tesla", "color": Color("#a46af7"), "hp": 85.0, "atk": 13.0, "aspd": 0.7, "range": 190.0, "move": 0.0, "leash": 0.0, "kind": "ranged",
+	{"name": "Tesla", "color": Color("#a46af7"), "hp": 85.0, "atk": 13.0, "aspd": 0.7, "range": 190.0, "move": 50.0, "leash": 0.0, "kind": "ranged",
 		"desc": "Yıldırımı 3 düşman arasında sektirir."},
 	{"name": "Akıncı", "color": Color("#36c9ac"), "hp": 125.0, "atk": 14.0, "aspd": 1.6, "range": 26.0, "move": 160.0, "leash": 460.0, "kind": "melee",
 		"desc": "Çok hızlı. Bütün sahada avlanır."},
-	{"name": "Tamirci", "color": Color("#77cf4b"), "hp": 100.0, "atk": 6.0, "aspd": 0.9, "range": 180.0, "move": 0.0, "leash": 0.0, "kind": "ranged",
+	{"name": "Tamirci", "color": Color("#77cf4b"), "hp": 100.0, "atk": 6.0, "aspd": 0.9, "range": 180.0, "move": 55.0, "leash": 0.0, "kind": "ranged",
 		"desc": "Menzildeki en hasarlı robotu onarır."},
-	{"name": "Topçu", "color": Color("#c08a5a"), "hp": 110.0, "atk": 30.0, "aspd": 0.45, "range": 340.0, "move": 0.0, "leash": 0.0, "kind": "ranged",
+	{"name": "Topçu", "color": Color("#c08a5a"), "hp": 110.0, "atk": 30.0, "aspd": 0.45, "range": 340.0, "move": 40.0, "leash": 0.0, "kind": "ranged",
 		"desc": "Uzağa kavisli havan mermisi atar. Düştüğü yerde alan hasarı verir."},
-	{"name": "Mühendis", "color": Color("#e4d24a"), "hp": 120.0, "atk": 9.0, "aspd": 0.8, "range": 170.0, "move": 0.0, "leash": 0.0, "kind": "ranged",
+	{"name": "Mühendis", "color": Color("#e4d24a"), "hp": 120.0, "atk": 9.0, "aspd": 0.8, "range": 170.0, "move": 50.0, "leash": 0.0, "kind": "ranged",
 		"desc": "Sahaya otomatik taret kurar. Taretler 15 sn ateş eder."},
-	{"name": "Dron Ustası", "color": Color("#ff6fb0"), "hp": 95.0, "atk": 10.0, "aspd": 1.1, "range": 260.0, "move": 0.0, "leash": 0.0, "kind": "ranged",
+	{"name": "Dron Ustası", "color": Color("#ff6fb0"), "hp": 95.0, "atk": 10.0, "aspd": 1.1, "range": 260.0, "move": 50.0, "leash": 0.0, "kind": "ranged",
 		"desc": "Düşmanlara saldıran 2 dron yönetir. Kendisi ateş etmez."},
 ]
 
