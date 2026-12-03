@@ -1,4 +1,4 @@
-extends "res://kod/pazar.gd"
+extends "res://kod/harita.gd"
 # =====================================================================
 #  HURDA HATTI — KOŞU
 #  Koşu akışı: yeni koşu, hazırlık, dalga kurma/başlatma/bitirme.
@@ -30,8 +30,9 @@ func new_run() -> void:
 	luck = float(up("luck"))
 	hot_chance = 0.40 + 0.04 * up("hot")
 	field_limit = 5 + up("field")
-	bench_cap = 8 if sector == 2 else 6
+	bench_cap = 6
 	spins_max = 6
+	boss_tries = 0
 	wrecks.clear()
 	mines.clear()
 	ui_fx.clear()
@@ -53,12 +54,7 @@ func new_run() -> void:
 	applying = null
 	next_wave_mod = {}
 	hitstop = 0.0
-	floor_tex = make_floor(213, 138, 7 + sector, SECTORS[sector].floor)
-	backdrop_tex = make_backdrop(sector)
-	vents.clear()
-	if sector == 1:
-		for vp in [Vector2(890, 400), Vector2(1060, 520), Vector2(1190, 420)]:
-			vents.append({"p": vp, "t": rng.randf_range(4.0, 9.0)})
+	enter_region(0)
 	shown_gold = 0.0
 	tut_step = -1 if save_data.get("tut_done", false) or autotest else 0
 	fade = 1.0
@@ -83,9 +79,89 @@ func new_run() -> void:
 	first.loc = "field"
 	first.cell = Vector2i(0, 1)
 	robots.append(first)
+	state = "map"
+	show_banner("Hurda Hattı yola çıkıyor! İlk istasyonu seç.", C_GOLD)
+
+
+func enter_region(r: int) -> void:
+	# yeni bölge: sektör, manzara, harita; 2. ve 3. bölgede saha limiti +1
+	region = r
+	sector = r
+	map = gen_map(r)
+	cur_node = -1
+	boss_tries = 0
+	map_anim = 0.0
+	floor_tex = make_floor(213, 138, 7 + sector, SECTORS[sector].floor)
+	backdrop_tex = make_backdrop(sector)
+	vents.clear()
+	if sector == 1:
+		for vp in [Vector2(890, 400), Vector2(1060, 520), Vector2(1190, 420)]:
+			vents.append({"p": vp, "t": rng.randf_range(4.0, 9.0)})
+	if sector == 2:
+		bench_cap = maxi(bench_cap, 8)
+	if r > 0:
+		field_limit += 1
+
+
+func enter_node(id: int) -> void:
+	# haritada bir istasyona gir
+	if state != "map" or not map_choices().has(id):
+		return
+	var nd: Dictionary = map.nodes[id]
+	map_from = Vector2(map.nodes[cur_node].x, map.nodes[cur_node].y) if cur_node >= 0 else Vector2(MAP_X0 - 90.0, MAP_YC)
+	map_anim = 0.7
+	cur_node = id
+	stop_kind = nd.kind
+	sfx("click")
 	begin_prep()
-	state = "prep"
-	show_banner("Kolu çevir, hatları tuttur, robotlarını sahaya diz!", C_GOLD)
+	match stop_kind:
+		"shop":
+			roll_shop()
+			modal = "market"
+			shop_seen = true
+		"event":
+			open_event()
+		"mine":
+			modal = "mine"
+		"rest":
+			modal = "rest"
+		"boss":
+			show_banner("HURDA LORDU YAKLAŞIYOR!", C_RED)
+		"elite":
+			show_banner("ELİT DURAK: zorlu düşmanlar, büyük ödül.", Color("#ff9a3c"))
+
+
+func leave_stop() -> void:
+	# savaş dışı istasyondan haritaya dön
+	if cur_node >= 0:
+		map.nodes[cur_node].done = true
+	modal = ""
+	applying = null
+	state = "map"
+	sfx("click")
+
+
+func mine_take(opt: int) -> void:
+	modal = ""
+	if opt == 0:
+		var g := 40 + 6 * wave
+		gold += g
+		show_banner("Madenden +%d hurda çıktı!" % g, C_GOLD)
+		sfx("coin")
+	else:
+		give_robot(roster[rng.randi_range(0, 5)], mini(4, roll_rarity() + 1))
+
+
+func rest_take(opt: int) -> void:
+	modal = ""
+	if opt == 0:
+		var h := reactor_max * 0.35
+		reactor_hp = minf(reactor_max, reactor_hp + h)
+		show_banner("Lokomotif onarıldı: +%d" % h, C_GREEN)
+		sfx("heal")
+	elif not robots.is_empty():
+		applying = {"id": "train", "cost": 0, "name": "Usta işi: +2 Sv"}
+		show_banner("Geliştirilecek robota tıkla  (sağ tık / Esc: iptal)", C_BLUE)
 
 
 func begin_prep() -> void:
@@ -93,16 +169,18 @@ func begin_prep() -> void:
 	spins_bonus = 0
 	kicks_left = kicks_free
 	press_left = chip_count("press")
-	preview = build_wave(wave)
+	if node_is_battle(stop_kind):
+		preview = build_wave(wave, stop_kind)
+	else:
+		preview = {"list": [], "elite": false, "boss": false, "counts": {}, "theme": ""}
 	shop_rerolls = 0
 	shop_seen = false
-	roll_shop()
 	state = "prep"
 
 
-func build_wave(w: int) -> Dictionary:
-	var elite_w := w == 5 or w == 15
-	var boss_w := w == 10 or w == 20
+func build_wave(w: int, kind := "battle") -> Dictionary:
+	var elite_w := kind == "elite"
+	var boss_w := kind == "boss"
 	var budget := (6.0 + w * 5.2) * ARMY_BUDGET
 	if w == 1:
 		budget *= 0.8
@@ -145,7 +223,7 @@ func build_wave(w: int) -> Dictionary:
 		budget -= EN[pick].cost
 	list.shuffle()
 	if boss_w:
-		list.insert(int(list.size() / 3.0), {"type": "dev" if w == 10 else "queen", "elite": false})
+		list.insert(int(list.size() / 3.0), {"type": "queen" if region >= REGIONS - 1 else "dev", "elite": false})
 	var counts := {}
 	for e in list:
 		var key: String = e.type
@@ -154,7 +232,7 @@ func build_wave(w: int) -> Dictionary:
 
 
 func start_wave() -> void:
-	if state != "prep" or modal != "":
+	if state != "prep" or modal != "" or not node_is_battle(stop_kind):
 		return
 	if field_count() == 0:
 		show_banner("Sahada en az bir robot olmalı!", C_RED)
@@ -273,16 +351,28 @@ func wave_cleared() -> void:
 			if r.loc == "field" and CLS[r.cls].kind == "ranged":
 				walk += float(r.get("walked", 0.0))
 		print("W%02d temiz | menzilli yürüdü %dpx | %ds | reaktör %d/%d | hurda %d | saha %d raf %d | toplam ATK %d | çip %s" % [wave, walk, wave_time, reactor_hp, reactor_max, gold, field_count(), bench_count(), power, str(chips.keys())])
-	if wave >= MAX_WAVE:
-		run_cores += 10
-		end_run(true)
+	if stop_kind == "boss":
+		run_cores += 4
+		if region >= REGIONS - 1:
+			run_cores += 10
+			end_run(true)
+			return
+		wave += 2
+		enter_region(region + 1)
+		state = "map"
+		show_banner("HURDA LORDU YIKILDI!  Yeni bölge: %s  ·  Saha limiti +1" % REGION_NAMES[region], C_GOLD)
+		sfx("win")
 		return
-	var msg := "DALGA TEMİZLENDİ  +%d hurda" % inc
+	if stop_kind == "elite":
+		var bonus := 30 + 3 * wave
+		gold += bonus
+		inc += bonus
+	var msg := "DURAK TEMİZLENDİ  +%d hurda" % inc
 	if interest > 0:
 		msg += "  (+%d faiz)" % interest
 	if pas_up != null:
 		msg += "  ·  %s +1 Sv" % rname(pas_up)
-	next_wave(msg, C_GREEN, "win")
+	to_map(msg, C_GREEN, "win")
 	if pas_up != null and modal == "":
 		check_star(pas_up)
 
@@ -312,32 +402,29 @@ func wave_lost() -> void:
 		reactor_hp = 0.0
 		end_run(false)
 		return
-	if wave >= MAX_WAVE:
-		# son dalga: en fazla FINAL_TRIES kez denenir ve kayıp hurda vermez
-		# (yoksa kaybedip reaktörü onararak sonsuza kadar denenebiliyordu)
-		final_tries += 1
-		if final_tries >= FINAL_TRIES:
+	if stop_kind == "boss":
+		# Hurda Lordu: en fazla FINAL_TRIES kez denenir, kayıp hurda vermez
+		boss_tries += 1
+		if boss_tries >= FINAL_TRIES:
 			end_run(false)
 			return
 		begin_prep()
-		show_banner("SON SAVAŞ KAYBEDİLDİ  Reaktör -%d  ·  Kalan deneme: %d" % [lost, FINAL_TRIES - final_tries], C_RED)
+		show_banner("LORD AYAKTA!  Lokomotif -%d  ·  Kalan deneme: %d" % [lost, FINAL_TRIES - boss_tries], C_RED)
 		sfx("lose")
 		return
 	var inc := int((25 + 4 * wave) * 0.5)
 	gold += inc
-	next_wave("SAVAŞ KAYBEDİLDİ  Reaktör -%d  ·  +%d hurda" % [lost, inc], C_RED, "lose")
+	to_map("SAVAŞ KAYBEDİLDİ  Lokomotif -%d  ·  +%d hurda" % [lost, inc], C_RED, "lose")
 
 
-func next_wave(msg: String, col: Color, snd: String) -> void:
-	wave += 1
-	if wave == 7 or wave == 14:
-		field_limit += 1
-		msg += "   Saha limiti +1!"
-	begin_prep()
+func to_map(msg: String, col: Color, snd: String) -> void:
+	# savaş bitti: istasyon tamamlandı, haritaya dön
+	wave += 2 if stop_kind == "elite" else 1
+	if cur_node >= 0:
+		map.nodes[cur_node].done = true
+	state = "map"
 	show_banner(msg, col)
 	sfx(snd)
-	if (wave - 1) in event_waves:
-		open_event()
 
 
 func end_run(victory: bool) -> void:

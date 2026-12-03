@@ -148,7 +148,7 @@ func draw_tip(s: String) -> void:
 func draw_top() -> void:
 	draw_rect(Rect2(0, 0, 1280, 46), Color("#141827"))
 	draw_rect(Rect2(0, 46, 1280, 2), C_EDGE)
-	var wt := "DALGA %d / %d" % [wave, MAX_WAVE]
+	var wt := "BÖLGE %d/%d · %s" % [region + 1, REGIONS, NODE_INFO[stop_kind][0]]
 	txt(Vector2(16, 30), wt, 20, C_TEXT, 0, -1, 3)
 	var tag := ""
 	var tagc := C_TEXT
@@ -205,7 +205,10 @@ func draw_top() -> void:
 	button("speed", Rect2(1078, 8, 52, 30), "%dx" % speed, true, Color("#3a4360"), 15, "Savaş hızı (F)")
 	button("pause", Rect2(1136, 8, 36, 30), "II", true, Color("#3a4360"), 15, "Duraklat (Esc)")
 	if state == "prep":
-		button("start", Rect2(1180, 8, 92, 30), "SAVAŞ!", field_count() > 0 and modal == "", Color("#d0482f"), 16, "Dalgayı başlat (Enter)")
+		if node_is_battle(stop_kind):
+			button("start", Rect2(1180, 8, 92, 30), "SAVAŞ!", field_count() > 0 and modal == "", Color("#d0482f"), 16, "Savaşı başlat (Enter)")
+		else:
+			button("start", Rect2(1160, 8, 112, 30), "YOLA DEVAM", modal == "" and applying == null, Color("#2f7a5a"), 14, "Haritaya dön, sonraki istasyonu seç (Enter)")
 	else:
 		var left := queue.size() + enemies.size()
 		txt(Vector2(1180, 30), "Kalan %d" % left, 15, C_RED, 0, -1, 2)

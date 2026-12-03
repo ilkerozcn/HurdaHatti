@@ -1,4 +1,4 @@
-extends "res://kod/cizim_hud.gd"
+extends "res://kod/cizim_harita.gd"
 # =====================================================================
 #  HURDA HATTI — ÇİZİM: EKRANLAR
 #  Ana çizim, modallar, menü, atölye, kodeks.
@@ -19,6 +19,8 @@ func _draw() -> void:
 			draw_select()
 		"codex":
 			draw_codex()
+		"map":
+			draw_map()
 		"prep", "battle":
 			draw_game()
 		"over":
@@ -42,6 +44,10 @@ func _draw() -> void:
 				draw_chip_modal()
 			"branch":
 				draw_branch_modal()
+			"mine":
+				draw_mine_modal()
+			"rest":
+				draw_rest_modal()
 			"modfull":
 				draw_modfull_modal()
 			"pause":
@@ -97,9 +103,6 @@ func draw_game() -> void:
 
 
 # ---------------------------------------------------------------- MODALS
-func card(r: Rect2, accent: Color) -> void:
-	var hover := r.has_point(mouse)
-	panel(r.grow(4 if hover else 0), Color("#1d2233") if not hover else Color("#252c42"), accent if hover else accent.darkened(0.35))
 
 
 func draw_chip_modal() -> void:
@@ -320,7 +323,7 @@ func draw_over() -> void:
 	txt(Vector2(r.position.x, r.position.y + 64), "ZAFER!" if won else "REAKTÖR ÇÖKTÜ", 42, C_GOLD if won else C_RED, 1, r.size.x, 6)
 	txt(Vector2(r.position.x, r.position.y + 92), "%s  ·  Tehlike %d" % [SECTORS[sector].name, danger], 14, C_DIM, 1, r.size.x)
 	var ls := [
-		"Ulaşılan dalga: %d / %d" % [wave, MAX_WAVE],
+		"Ulaşılan bölge: %d / %d  ·  %d savaş" % [region + 1, REGIONS, wave - 1],
 		"Yok edilen düşman: %d" % kills,
 		"Kazanılan çekirdek: +%d" % gained_cores,
 		"Toplam çekirdek: %d" % int(save_data.cores),
@@ -392,13 +395,13 @@ func draw_menu() -> void:
 func draw_select() -> void:
 	draw_menu_bg()
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.5))
-	txt(Vector2(0, 62), "YENİ KOŞU", 36, C_GOLD, 1, 1280, 6)
+	txt(Vector2(0, 62), "YENİ KOŞU  ·  GÜZERGÂH: 3 BÖLGE", 32, C_GOLD, 1, 1280, 6)
 	for i in 3:
 		var r := Rect2(115 + i * 360, 80, 330, 262)
-		var un := sector_unlocked(i)
-		var sel := sector == i
-		if un:
-			hits.append({"r": r, "id": "sec:%d" % i, "en": true})
+		var un := true
+		var sel := false
+		if i < 2:
+			txt(Vector2(r.end.x - 2, r.position.y + 136), "→", 34, C_GOLD, 1, 40, 4)
 		var hov := r.has_point(mouse) and un
 		panel(r.grow(4 if sel else (2 if hov else 0)), Color("#1d2233") if un else Color("#121420"), C_GOLD if sel else (C_EDGE.lightened(0.2) if hov else C_EDGE))
 		draw_texture_rect(sector_prev[i], Rect2(r.position + Vector2(16, 14), Vector2(r.size.x - 32, 92)), false, Color.WHITE if un else Color(0.35, 0.35, 0.4))

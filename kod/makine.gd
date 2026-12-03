@@ -19,6 +19,8 @@ func spins_total() -> int:
 func spin_block() -> String:
 	if state != "prep":
 		return "Savaş sürerken makine kilitli."
+	if stop_kind != "battle" and stop_kind != "elite" and stop_kind != "boss":
+		return "Bu istasyonda makine çalışmıyor. Savaş duraklarında çevirebilirsin."
 	if spins_used >= spins_total():
 		return "Bu dalganın çevirme hakları bitti."
 	if bench_free() <= 0:

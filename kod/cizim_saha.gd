@@ -285,7 +285,8 @@ func draw_field() -> void:
 			draw_rect(Rect2(br.end.x - 36 + k * 11, br.position.y + 5, 8, 8), BRANDS[i][1] if n >= need else Color(1, 1, 1, 0.15))
 		add_tip(br, brand_tip(i))
 	if state == "prep":
-		draw_preview()
+		if node_is_battle(stop_kind):
+			draw_preview()
 
 
 func draw_reactor() -> void:
@@ -596,7 +597,7 @@ func draw_bench() -> void:
 			draw_robot(rb, robot_screen_pos(rb) + Vector2(0, -2), 2.0, 1.0, false)
 			var sr := slot_rect(rb.slot)
 			txt(Vector2(sr.position.x, sr.end.y - 6), CLS[rb.cls].name, 11, rar_color(rb.rar), 1, sr.size.x, 2)
-	if state == "prep":
+	if state == "prep" and stop_kind == "shop":
 		var unsold := 0
 		for o in shop_offers:
 			if not o.sold:

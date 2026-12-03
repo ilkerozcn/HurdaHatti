@@ -68,6 +68,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
+		if a == "--maptest":
+			map_test()
+			state = "menu"
+			get_tree().quit()
+			return
 		if a == "--brandtest":
 			brand_test()
 			state = "menu"
@@ -162,6 +167,7 @@ func _process(delta: float) -> void:
 	line_reveal += delta
 	wave_intro -= delta
 	fade = maxf(0.0, fade - delta * 2.5)
+	map_anim = maxf(0.0, map_anim - delta)
 	reactor_flash = maxf(0.0, reactor_flash - delta)
 	shake = maxf(0.0, shake - delta * 25.0)
 	aberr = maxf(0.0, aberr - delta * 3.0)

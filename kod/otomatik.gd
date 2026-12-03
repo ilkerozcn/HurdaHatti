@@ -9,7 +9,7 @@ func shot_driver() -> void:
 	shot_wait -= 1
 	if shot_wait > 0:
 		return
-	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull"]
+	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull", "16_map"]
 	if shot_step > 0 and shot_step <= names.size():
 		get_viewport().get_texture().get_image().save_png(shot_dir + "/" + names[shot_step - 1] + ".png")
 	match shot_step:
@@ -22,6 +22,8 @@ func shot_driver() -> void:
 			sector = 1
 			sel_roster = [0, 2, 5, 6, 7, 8]
 			new_run()
+			enter_node(map.cols[0][0])
+			map_anim = 0.0
 			tut_step = -1
 			gold = 500
 			spin()
@@ -116,6 +118,19 @@ func shot_driver() -> void:
 			modal = "modfull"
 			modal_data = {"b": tb, "m": 4, "conv": 2}
 			shot_wait = 10
+		15:
+			# tren haritası (birkaç istasyon geçilmiş halde)
+			modal = ""
+			map = gen_map(1)
+			region = 1
+			sector = 1
+			backdrop_tex = make_backdrop(1)
+			cur_node = map.cols[2][0]
+			for c in 3:
+				map.nodes[map.cols[c][0]].done = true
+			map_anim = 0.0
+			state = "map"
+			shot_wait = 10
 		_:
 			get_tree().quit()
 	shot_step += 1
@@ -130,6 +145,8 @@ func brand_test() -> void:
 		for k in 3:
 			var n: int = BRAND_NEED[k]
 			new_run()
+			stop_kind = "battle"
+			state = "prep"
 			robots.clear()
 			field_limit = 9
 			wave = 6
@@ -274,6 +291,8 @@ func skill_test() -> void:
 			if p[0] == HYBRID and p[1] == c:
 				continue
 			new_run()
+			stop_kind = "battle"
+			state = "prep"
 			robots.clear()
 			wave = 9
 			var r := new_robot(c, 2)
@@ -328,6 +347,27 @@ func auto_step() -> void:
 			opts.append(HYBRID)
 		pick_branch(opts[rng.randi_range(0, opts.size() - 1)])
 		return
+	if state == "map":
+		auto_pick_node()
+		return
+	if modal == "mine":
+		mine_take(1 if bench_free() > 0 and gold > 120 else 0)
+		return
+	if modal == "rest":
+		rest_take(0 if reactor_hp < reactor_max * 0.6 else 1)
+		if applying != null:
+			var best = null
+			for f in robots:
+				if f.loc == "field" and (best == null or f.rar > best.rar):
+					best = f
+			if best != null:
+				apply_item(best)
+			else:
+				cancel_apply()
+		return
+	if modal == "market":
+		modal = ""
+		return
 	if modal == "event":
 		var opts: Array = modal_data.opts
 		for o in opts:
@@ -335,6 +375,16 @@ func auto_step() -> void:
 				do_event(o[1])
 				return
 		modal = ""
+		return
+	if state == "prep" and not node_is_battle(stop_kind):
+		# savaş dışı durak: pazardaysa alışveriş, ordu düzeni, yola devam
+		if stop_kind == "shop":
+			for i in shop_offers.size():
+				var it2 := item_def(shop_offers[i].id)
+				if (it2.kind == "class" or it2.kind == "perm" or it2.kind == "now") and gold >= item_cost(it2) + 30:
+					buy_item(i)
+		auto_manage()
+		leave_stop()
 		return
 	if state == "prep":
 		for i in shop_offers.size():
@@ -376,6 +426,66 @@ func auto_step() -> void:
 			upd_fx(1.0 / 30.0)
 			if state != "battle":
 				return
+
+
+func auto_pick_node() -> void:
+	var ch := map_choices()
+	if ch.is_empty():
+		get_tree().quit()
+		return
+	var best: int = ch[0]
+	var bs := -1.0
+	var hp := reactor_hp / reactor_max
+	for id in ch:
+		var k: String = map.nodes[id].kind
+		var sc: float = {"battle": 2.0, "elite": 3.0 if hp > 0.7 else 0.5, "shop": 3.0 if gold >= 120 else 1.0,
+			"rest": 4.0 if hp < 0.55 else 1.0, "mine": 2.0, "event": 2.0, "boss": 10.0}.get(k, 1.0) + rng.randf()
+		if sc > bs:
+			bs = sc
+			best = id
+	map_anim = 0.0
+	enter_node(best)
+	map_anim = 0.0
+
+
+func map_test() -> void:
+	# 500 harita: ulaşılabilirlik, garantiler, yol başına savaş sayısı
+	var bad := 0
+	var min_b := 99
+	var max_b := 0
+	var kinds := {}
+	for i in 500:
+		var m := gen_map(i % REGIONS)
+		map = m
+		var reach := {}
+		var stack: Array = m.cols[0].duplicate()
+		while not stack.is_empty():
+			var id: int = stack.pop_back()
+			if reach.has(id):
+				continue
+			reach[id] = true
+			stack.append_array(m.nodes[id].next)
+		var ok: bool = reach.size() == m.nodes.size()
+		var shop := false
+		for nd in m.nodes:
+			kinds[nd.kind] = int(kinds.get(nd.kind, 0)) + 1
+			if nd.kind == "shop":
+				shop = true
+			if nd.col == MAP_COLS - 1 and nd.kind != "rest":
+				ok = false
+			if nd.col == MAP_COLS and (nd.kind != "boss" or not nd.next.is_empty()):
+				ok = false
+			if nd.col < MAP_COLS and nd.next.is_empty():
+				ok = false
+			if nd.col == 0 and nd.kind != "battle":
+				ok = false
+		ok = ok and shop and m.cols[MAP_COLS].size() == 1
+		var pb := region_battles_on_path()
+		min_b = mini(min_b, pb)
+		max_b = maxi(max_b, pb)
+		if not ok:
+			bad += 1
+	print("MAPTEST: 500 harita | hatalı %d | en kısa yoldaki savaş (boss dahil) %d-%d | istasyon dağılımı %s" % [bad, min_b, max_b, str(kinds)])
 
 
 func auto_manage() -> void:

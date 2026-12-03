@@ -191,10 +191,6 @@ func do_event(act: String) -> void:
 			show_banner("Fırtına yaklaşıyor... ödüller x2!", Color("#ff9a3c"))
 
 
-func sector_unlocked(i: int) -> bool:
-	match i:
-		1:
-			return int(save_data.best) >= 10
-		2:
-			return int(save_data.wins) >= 1
+func sector_unlocked(_i: int) -> bool:
+	# tren haritası: üç bölge her koşuda sırayla gezilir
 	return true

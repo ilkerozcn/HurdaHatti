@@ -23,7 +23,28 @@ const REEL_O := Vector2(66, 108)
 const RCELL := 96.0
 const BENCH_Y := 618.0
 const BIN := Rect2(1172, 618, 96, 86)
-const MAX_WAVE := 20
+const MAX_WAVE := 20               # (eski) dalga sayısı; tren haritasında koşu 3 bölge bossuyla biter
+# Tren haritası: 3 bölge (SECTORS sırasıyla), bölge başına MAP_COLS sütun + Hurda Lordu
+const REGIONS := 3
+const LORD_HP := [0.6, 0.85, 1.0]   # Hurda Lordu canı bölgeye göre
+const MAP_COLS := 7
+const MAP_X0 := 150.0
+const MAP_DX := 140.0
+const MAP_YC := 380.0
+const MAP_DY := 120.0
+const NODE_KINDS := ["battle", "elite", "shop", "event", "mine", "rest"]
+const NODE_W := {"battle": 45, "elite": 12, "shop": 13, "event": 15, "mine": 8, "rest": 7}
+# [ad, kısa açıklama, renk]
+const NODE_INFO := {
+	"battle": ["SAVAŞ", "Hurda ordusuyla savaş. Kazanırsan hurda.", Color("#d0482f")],
+	"elite": ["ELİT", "Elit düşmanlar. Zor, ama ödülü büyük.", Color("#ff9a3c")],
+	"shop": ["PAZAR", "Eşya, sınıf güçlendirmesi ve robot geliştirmesi al.", Color("#2f9e5a")],
+	"event": ["OLAY", "Rastgele bir karşılaşma. Ne çıkacağı belli olmaz.", Color("#a46af7")],
+	"mine": ["MADEN", "Hurda madeni: hurda ya da bedava bir robot.", Color("#c0a040")],
+	"rest": ["TAMİR", "Tamirhane: lokomotifi onar ya da bir robotu geliştir.", Color("#4ab3e0")],
+	"boss": ["LORD", "Bölgenin Hurda Lordu. Yenersen yeni bölgeye geçersin.", Color("#ff3b3b")],
+}
+const REGION_NAMES := ["Hurdalık", "Döküm Fabrikası", "Buzul Deposu"]
 const SPIN_COSTS := [10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
 const KICK_COST := 8
 # Arena: düşman ordusunun dizilimi ve gücü

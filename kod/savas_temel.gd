@@ -56,7 +56,7 @@ func spawn_enemy(entry: Dictionary, at = null, jitter := true) -> void:
 	var hm: float = hp_mult(wave) * dang * float(next_wave_mod.get("hp", 1.0)) * ARMY_HP
 	if sector == 1:
 		hm *= 1.1
-	var hp: float = d.hp * dang if boss else d.hp * hm
+	var hp: float = d.hp * dang * float(LORD_HP[clampi(region, 0, LORD_HP.size() - 1)]) if boss else d.hp * hm
 	var dmg: float = d.dmg * (1.0 + 0.11 * (wave - 1)) * (1.0 + 0.1 * danger) * (1.0 if boss else ARMY_DMG)
 	var reward: int = d.reward
 	var spd: float = d.spd * rng.randf_range(0.9, 1.1)
