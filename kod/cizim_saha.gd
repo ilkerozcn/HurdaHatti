@@ -292,6 +292,7 @@ func draw_field() -> void:
 			var need: int = BRAND_NEED[k]
 			draw_rect(Rect2(br.end.x - 36 + k * 11, br.position.y + 5, 8, 8), BRANDS[i][1] if n >= need else Color(1, 1, 1, 0.15))
 		add_tip(br, brand_tip(i))
+	draw_wagon_row(Vector2(FIELD.position.x + 8, by + BRANDS.size() * 22 + 2))
 	if state == "prep":
 		if node_is_battle(stop_kind):
 			draw_preview()
@@ -393,6 +394,32 @@ func brand_emblem(c: Vector2, i: int, alpha := 1.0) -> void:
 		4:  # yaprak/çark
 			draw_line(c + Vector2(-2, 2), c + Vector2(2, -3), ic, 1.0)
 			draw_line(c + Vector2(-2, -3), c + Vector2(2, 2), ic, 1.0)
+
+
+func draw_wagon_icon(p: Vector2, id: String, sc := 1.0) -> void:
+	# küçük vagon: gövde markanın rengi, tekerlekler
+	var col: Color = Color("#8a6a4a")
+	for v in VAGONS:
+		if v.id == id:
+			col = v.col
+	var w := 22.0 * sc
+	var h := 12.0 * sc
+	draw_rect(Rect2(p - Vector2(w * 0.5, h), Vector2(w, h)), Color("#16121f"))
+	draw_rect(Rect2(p - Vector2(w * 0.5 - sc, h - sc), Vector2(w - 2 * sc, h - 2 * sc)), col.darkened(0.15))
+	draw_rect(Rect2(p - Vector2(w * 0.5 - sc, h - sc), Vector2(w - 2 * sc, 3 * sc)), col.lightened(0.3))
+	for wx in [-0.28, 0.28]:
+		draw_circle(p + Vector2(w * wx, sc), 3.0 * sc, Color("#16121f"))
+		draw_circle(p + Vector2(w * wx, sc), 1.2 * sc, Color("#a9b3cc"))
+
+
+func draw_wagon_row(p: Vector2) -> void:
+	# takılı vagonlar sırayla; üstüne gelince kuralı
+	var x := p.x
+	for v in VAGONS:
+		if has_w(v.id):
+			draw_wagon_icon(Vector2(x + 13, p.y + 14), v.id, 1.0)
+			add_tip(Rect2(x, p.y, 26, 18), "%s\n%s" % [v.name, v.desc])
+			x += 28
 
 
 func draw_ability_bar(area: Rect2) -> void:

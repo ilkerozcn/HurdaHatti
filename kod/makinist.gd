@@ -8,6 +8,8 @@ extends "res://kod/yetenekler.gd"
 func ab_cost(i: int) -> int:
 	var c: float = ABILITIES[i].cost
 	c *= 1.0 - 0.15 * up("usta_mak")
+	if has_w("mech2"):
+		c *= 0.75
 	return int(round(c))
 
 
@@ -16,7 +18,8 @@ func ab_ready(i: int) -> bool:
 
 
 func upd_steam(dt: float) -> void:
-	steam = minf(STEAM_MAX, steam + STEAM_RATE * dt)
+	var rate := STEAM_RATE * (1.5 if has_w("coal") else 1.0)
+	steam = minf(STEAM_MAX, steam + rate * dt)
 
 
 func ab_press(i: int) -> void:
@@ -37,6 +40,10 @@ func use_ability(i: int, p: Vector2) -> void:
 		return
 	steam -= ab_cost(i)
 	aiming = -1
+	if has_w("mech2"):
+		wagon_hit("mech2")
+	if has_w("coal"):
+		wagon_hit("coal")
 	var id: String = ABILITIES[i].id
 	ab_stats[id] = int(ab_stats.get(id, 0)) + 1
 	match id:

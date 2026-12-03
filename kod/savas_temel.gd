@@ -278,6 +278,8 @@ func hit_enemy(e: Dictionary, r: Dictionary, mult: float, proc: bool) -> void:
 		if o != null:
 			if r.brand == 1 and brand_lv(1) >= 2:
 				brand_hit("volt_sok")
+			if has_w("tesla"):
+				wagon_hit("tesla")
 			fx.append({"k": "bolt", "pts": PackedVector2Array([e.pos, o.pos]), "t": 0.14, "t0": 0.14, "col": C_GOLD})
 			hit_enemy(o, r, 0.6, false)
 
@@ -320,6 +322,9 @@ func kill(e: Dictionary, r) -> void:
 		g = int(ceil(g * 1.25))
 	if next_wave_mod.has("gold"):
 		g *= 2
+	if has_w("loot"):
+		g = int(ceil(g * 1.5))
+		wagon_hit("loot")
 	gold += g
 	for i in mini(g, 5):
 		ui_fx.append({"k": "coin", "a": e.pos + shake_off + Vector2(rng.randf_range(-8, 8), -10), "b": Vector2(232, 23), "t": -i * 0.05, "dur": rng.randf_range(0.55, 0.8), "done": false})

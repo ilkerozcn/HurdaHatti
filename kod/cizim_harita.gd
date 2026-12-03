@@ -20,6 +20,7 @@ func draw_map() -> void:
 	draw_rect(Rect2(lk.position, Vector2(lk.size.x * clampf(reactor_hp / reactor_max, 0, 1), lk.size.y)), C_RED)
 	draw_rect(lk, Color.BLACK, false, 2.0)
 	txt(Vector2(lk.position.x, lk.position.y + 13), "LOKOMOTİF %d / %d" % [ceili(reactor_hp), reactor_max], 12, C_TEXT, 1, lk.size.x, 2)
+	draw_wagon_row(Vector2(300, 62))
 	coin(Vector2(1060, 74), 8)
 	txt(Vector2(1074, 81), str(gold), 18, C_GOLD, 0, -1, 2)
 	txt(Vector2(1130, 81), "Savaş %d" % wave, 14, C_DIM, 0, -1, 2)
@@ -156,8 +157,28 @@ func draw_mine_modal() -> void:
 	card(r, Color("#c0a040"))
 	txt(Vector2(r.position.x, r.position.y + 46), "HURDA MADENİ", 30, Color("#e0c060"), 1, r.size.x, 4)
 	wraptext(Vector2(r.position.x + 30, r.position.y + 76), "Raylar eski bir madenin yanından geçiyor. Bir şey alıp yoluna devam et.", r.size.x - 60, 14, C_TEXT)
-	button("mine:0", Rect2(r.position.x + 40, r.position.y + 140, r.size.x - 80, 44), "KAZ: +%d hurda" % (40 + 6 * wave), true, Color("#8a6a2a"), 16)
-	button("mine:1", Rect2(r.position.x + 40, r.position.y + 196, r.size.x - 80, 44), "ENKAZI KARIŞTIR: bedava robot (nadirlik +1)", bench_free() > 0, Color("#2f6fc8"), 16, "" if bench_free() > 0 else "Raf dolu.")
+	button("mine:0", Rect2(r.position.x + 40, r.position.y + 142, r.size.x - 80, 40), "KAZ: +%d hurda" % (40 + 6 * wave), true, Color("#8a6a2a"), 15)
+	button("mine:1", Rect2(r.position.x + 40, r.position.y + 190, r.size.x - 80, 40), "ENKAZI KARIŞTIR: bedava robot (nadirlik +1)", bench_free() > 0, Color("#2f6fc8"), 15, "" if bench_free() > 0 else "Raf dolu.")
+	button("mine:2", Rect2(r.position.x + 40, r.position.y + 238, r.size.x - 80, 40), "VAGON ENKAZI: %40 ihtimalle vagon (yoksa +20 hurda)", true, Color("#7a2a22"), 15)
+
+
+func draw_wagon_modal() -> void:
+	var ids: Array = modal_data
+	txt(Vector2(0, 150), "YENİ VAGON!", 38, C_GOLD, 1, 1280, 6)
+	txt(Vector2(0, 182), "Trene bir vagon tak. Vagonlar koşu boyunca oyunun kurallarını değiştirir.", 15, C_DIM, 1, 1280, 2)
+	var n := ids.size()
+	var cw := 300.0
+	var x0 := 640.0 - (cw * n + 20.0 * (n - 1)) * 0.5
+	for i in n:
+		var v := wagon_def(ids[i])
+		var r := Rect2(x0 + i * (cw + 20.0), 214, cw, 300)
+		card(r, v.col)
+		draw_rect(Rect2(r.position + Vector2(20, 20), Vector2(r.size.x - 40, 110)), Color(0, 0, 0, 0.3))
+		draw_line(r.position + Vector2(30, 112), r.position + Vector2(r.size.x - 30, 112), Color("#8a6a4a"), 3.0)
+		draw_wagon_icon(r.position + Vector2(r.size.x * 0.5, 104), v.id, 4.0)
+		txt(Vector2(r.position.x, r.position.y + 162), v.name, 22, v.col.lightened(0.35), 1, r.size.x, 3)
+		wraptext(Vector2(r.position.x + 24, r.position.y + 188), v.desc, r.size.x - 48, 14, C_TEXT, 4)
+		button("wag:%d" % i, Rect2(r.position.x + 50, r.end.y - 52, r.size.x - 100, 36), "TAK", true, v.col.darkened(0.3), 16)
 
 
 func draw_rest_modal() -> void:

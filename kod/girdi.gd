@@ -132,6 +132,9 @@ func on_button(id: String) -> void:
 	if id.begins_with("chip:"):
 		take_chip(modal_data[int(id.substr(5))])
 		return
+	if id.begins_with("wag:"):
+		take_wagon(modal_data[int(id.substr(4))])
+		return
 	if id.begins_with("ab:"):
 		ab_press(int(id.substr(3)))
 		return

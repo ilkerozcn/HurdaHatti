@@ -56,6 +56,25 @@ const NODE_INFO := {
 	"rest": ["TAMİR", "Tamirhane: lokomotifi onar ya da bir robotu geliştir.", Color("#4ab3e0")],
 	"boss": ["LORD", "Bölgenin Hurda Lordu. Yenersen yeni bölgeye geçersin.", Color("#ff3b3b")],
 }
+# Vagonlar: trene takılan, oyunun kuralını değiştiren kalıcı (koşu boyu) parçalar
+const VAGONS := [
+	{"id": "coal", "name": "Kömür Vagonu", "col": Color("#5a5a66"), "desc": "Buhar %50 daha hızlı dolar."},
+	{"id": "armor", "name": "Zırhlı Vagon", "col": Color("#8a8a9a"), "desc": "Savaş kaybedilince lokomotif yarım hasar alır."},
+	{"id": "tesla", "name": "Tesla Vagonu", "col": Color("#a46af7"), "desc": "Tüm robotların vuruşlarının %15'i yakındaki düşmana şok sektirir."},
+	{"id": "brandw", "name": "Marka Vagonu", "col": Color("#e0a040"), "desc": "Marka hatları 2 robot verir."},
+	{"id": "shop", "name": "Atölye Vagonu", "col": Color("#c09030"), "desc": "Her emme +1 ek seviye puanı verir."},
+	{"id": "casino", "name": "Kumarhane Vagonu", "col": Color("#d0482f"), "desc": "Her savaş durağında ilk çevirme bedava; +2 çevirme hakkı."},
+	{"id": "shield", "name": "Kalkan Vagonu", "col": Color("#4f86e8"), "desc": "Savaş başında tüm robotlar canlarının %20'si kadar kalkan alır."},
+	{"id": "cannon", "name": "Top Vagonu", "col": Color("#7a2a22"), "desc": "Tren savaşta 3 saniyede bir en kalabalık düşman grubuna top atar."},
+	{"id": "hylab", "name": "Hibrit Laboratuvarı", "col": Color("#36c9ac"), "desc": "Terfide hibrit seçeneği her zaman çıkar; hibritler +%20 can ve ATK."},
+	{"id": "loot", "name": "Yağma Vagonu", "col": Color("#ffd447"), "desc": "Düşman öldürünce gelen hurda ×1.5."},
+	{"id": "reserve", "name": "Rezerv Vagonu", "col": Color("#6b7394"), "desc": "Raf +2 yuva."},
+	{"id": "mech2", "name": "İkinci Makinist", "col": Color("#cfe6ff"), "desc": "Makinist yetenekleri %25 ucuz."},
+	{"id": "press", "name": "Pres Vagonu", "col": Color("#8a5a2a"), "desc": "Her savaş durağında +2 bedava tekme."},
+	{"id": "furnace", "name": "Hurda Fırını", "col": Color("#ff7a1a"), "desc": "Satılan robotlar 2 kat hurda verir."},
+	{"id": "spare", "name": "Yedek Lokomotif", "col": Color("#6ee07a"), "desc": "Lokomotif bir kez yok olmak yerine %50 canla kurtulur."},
+	{"id": "star", "name": "Yıldız Vagonu", "col": Color("#ff5ce1"), "desc": "Nadir robot çıkma ihtimali belirgin şekilde artar."},
+]
 const REGION_NAMES := ["Hurdalık", "Döküm Fabrikası", "Buzul Deposu"]
 const SPIN_COSTS := [10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
 const KICK_COST := 8

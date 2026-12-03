@@ -79,6 +79,10 @@ var stop_kind := "battle"           # içinde bulunulan istasyonun türü
 var map_anim := 0.0                 # tren kayma animasyonu
 var map_from := Vector2.ZERO
 var boss_tries := 0
+var wagons := {}                   # takılı vagonlar (id → true)
+var wagon_stats := {}              # vagon kurallarının kaç kez çalıştığı (--wagontest)
+var spare_used := false
+var cannon_cd := 3.0
 var steam := 0.0                   # makinist buharı
 var aiming := -1                   # nişan alınan yetenek (-1: yok)
 var ab_stats := {}                 # yetenek kullanım sayaçları (--abilitytest)
@@ -262,3 +266,13 @@ func upd_fx(dt: float) -> void:
 		x.t -= dt
 		x.p.y -= 28.0 * dt
 	texts = texts.filter(func(x): return x.t > 0.0)
+
+
+# ================================================================ VAGON YARDIMCILARI
+func has_w(id: String) -> bool:
+	return wagons.has(id)
+
+
+func wagon_hit(id: String) -> void:
+	wagon_stats[id] = int(wagon_stats.get(id, 0)) + 1
+

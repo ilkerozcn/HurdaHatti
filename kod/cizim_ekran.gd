@@ -46,6 +46,8 @@ func _draw() -> void:
 				draw_branch_modal()
 			"mine":
 				draw_mine_modal()
+			"wagon":
+				draw_wagon_modal()
 			"rest":
 				draw_rest_modal()
 			"modfull":

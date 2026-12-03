@@ -9,7 +9,7 @@ func shot_driver() -> void:
 	shot_wait -= 1
 	if shot_wait > 0:
 		return
-	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull", "16_map"]
+	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull", "16_map", "17_wagon"]
 	if shot_step > 0 and shot_step <= names.size():
 		get_viewport().get_texture().get_image().save_png(shot_dir + "/" + names[shot_step - 1] + ".png")
 	match shot_step:
@@ -133,9 +133,91 @@ func shot_driver() -> void:
 			map_anim = 0.0
 			state = "map"
 			shot_wait = 10
+		16:
+			wagons = {"coal": true, "tesla": true}
+			modal_data = ["cannon", "hylab", "spare"]
+			modal = "wagon"
+			shot_wait = 10
 		_:
 			get_tree().quit()
 	shot_step += 1
+
+
+# ================================================================ WAGONTEST
+func wagon_test() -> void:
+	# Her vagon tek başına takılır; tüm etki noktaları sırayla tetiklenir, kuralın çalıştığı sayılır.
+	muted = true
+	var ok := 0
+	for v in VAGONS:
+		var id: String = v.id
+		new_run()
+		take_wagon(id)
+		wagon_stats = {}
+		if id == "reserve":
+			wagon_stats["reserve"] = 1 if bench_cap == 8 else 0
+		# hazırlık + çevirme (press, casino)
+		stop_kind = "battle"
+		state = "prep"
+		begin_prep()
+		gold = 999
+		spin()
+		reel_t = [0.0, 0.0, 0.0]
+		reel = "pending"
+		# marka hattı + toplama (brandw, star)
+		for c in 3:
+			for r in 3:
+				grid[c][r] = roster[0]
+				grid_br[c][r] = 2
+		eval_lines()
+		collect()
+		modal = ""
+		# emme (shop) ve satış (furnace)
+		var a := new_robot(1, 0)
+		var b := new_robot(2, 0)
+		a.slot = -1
+		b.loc = "field"
+		b.cell = Vector2i(3, 2)
+		robots.append(a)
+		robots.append(b)
+		melt(a, b)
+		modal = ""
+		var sr := new_robot(3, 0)
+		robots.append(sr)
+		sell(sr)
+		# hibrit laboratuvarı: hiç yabancı emmemiş robotta da hibrit adayı
+		if id == "hylab":
+			var hr := new_robot(0, 0)
+			if hybrid_of(hr) >= 0:
+				wagon_hit("hylab")
+		# savaş (shield, cannon, tesla, loot, mech2, coal)
+		robots = robots.filter(func(x): return x.loc == "field")
+		for k in 3:
+			var fr := new_robot([1, 3, 2][k], 3)
+			fr.loc = "field"
+			robots.append(fr)
+			fr.cell = free_cell_for(fr)
+		wave = 3
+		preview = build_wave(wave)
+		start_wave()
+		for step in 300:
+			if step == 30:
+				steam = STEAM_MAX
+				var ct = cluster_target(Vector2(800, 450), 3000.0)
+				if ct != null:
+					use_ability(0, ct.pos)
+			sim(1.0 / 30.0)
+			if state != "battle":
+				break
+		# kayıp (armor, spare)
+		state = "battle"
+		reactor_hp = 1.0 if id == "spare" else reactor_max
+		wave_lost()
+		var n := int(wagon_stats.get(id, 0))
+		var passed := n > 0
+		if passed:
+			ok += 1
+		print("%s  %-20s kural %d kez çalıştı" % ["GEÇTİ" if passed else "KALDI", v.name, n])
+	print("WAGONTEST BİTTİ: %d/%d geçti" % [ok, VAGONS.size()])
 
 
 # ================================================================ ABILITYTEST
@@ -436,6 +518,15 @@ func auto_step() -> void:
 		return
 	if modal == "market":
 		modal = ""
+		return
+	if modal == "wagon":
+		var pref := ["star", "shield", "tesla", "cannon", "hylab", "loot", "brandw", "coal", "mech2", "armor", "spare", "shop", "casino", "press", "reserve", "furnace"]
+		var pick: String = modal_data[0]
+		for p in pref:
+			if modal_data.has(p):
+				pick = p
+				break
+		take_wagon(pick)
 		return
 	if modal == "event":
 		var opts: Array = modal_data.opts

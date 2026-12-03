@@ -54,6 +54,8 @@ func new_run() -> void:
 	applying = null
 	next_wave_mod = {}
 	hitstop = 0.0
+	wagons = {}
+	spare_used = false
 	enter_region(0)
 	shown_gold = 0.0
 	tut_step = -1 if save_data.get("tut_done", false) or autotest else 0
@@ -131,6 +133,38 @@ func enter_node(id: int) -> void:
 			show_banner("ELİT DURAK: zorlu düşmanlar, büyük ödül.", Color("#ff9a3c"))
 
 
+func open_wagon_choice() -> void:
+	# 3 vagondan birini seç (elit/boss zaferi, maden)
+	var pool: Array = []
+	for v in VAGONS:
+		if not has_w(v.id):
+			pool.append(v.id)
+	pool.shuffle()
+	if pool.is_empty():
+		return
+	modal_data = pool.slice(0, 3)
+	modal = "wagon"
+	sfx("level")
+
+
+func wagon_def(id: String) -> Dictionary:
+	for v in VAGONS:
+		if v.id == id:
+			return v
+	return {}
+
+
+func take_wagon(id: String) -> void:
+	wagons[id] = true
+	if id == "reserve":
+		bench_cap += 2
+		wagon_hit("reserve")
+	modal = ""
+	modal_data = null
+	show_banner("Trene yeni vagon takıldı: %s" % wagon_def(id).name, wagon_def(id).col)
+	sfx("coin")
+
+
 func leave_stop() -> void:
 	# savaş dışı istasyondan haritaya dön
 	if cur_node >= 0:
@@ -148,6 +182,14 @@ func mine_take(opt: int) -> void:
 		gold += g
 		show_banner("Madenden +%d hurda çıktı!" % g, C_GOLD)
 		sfx("coin")
+	elif opt == 2:
+		# vagon enkazı: %40 vagon, yoksa biraz hurda
+		if rng.randf() < 0.4:
+			open_wagon_choice()
+		else:
+			gold += 20
+			show_banner("Enkazdan sadece hurda çıktı: +20", C_DIM)
+			sfx("coin")
 	else:
 		give_robot(roster[rng.randi_range(0, 5)], mini(4, roll_rarity() + 1))
 
@@ -167,7 +209,9 @@ func rest_take(opt: int) -> void:
 func begin_prep() -> void:
 	spins_used = 0
 	spins_bonus = 0
-	kicks_left = kicks_free
+	kicks_left = kicks_free + (2 if has_w("press") and node_is_battle(stop_kind) else 0)
+	if has_w("press") and node_is_battle(stop_kind):
+		wagon_hit("press")
 	press_left = chip_count("press")
 	if node_is_battle(stop_kind):
 		preview = build_wave(wave, stop_kind)
@@ -258,7 +302,9 @@ func start_wave() -> void:
 			r.hp = r.s.hp
 			r.cd = rng.randf() * 0.4
 			r.alive = true
-			r.shield = 0.0
+			r.shield = r.s.hp * 0.2 if has_w("shield") else 0.0
+			if has_w("shield"):
+				wagon_hit("shield")
 			r.revived = false
 			r.flash = 0.0
 			r.tgt = null
@@ -301,6 +347,7 @@ func start_wave() -> void:
 		cancel_apply()
 	queue = preview.list.duplicate()  # sim'in ilk karesinde deploy_army() hepsini dizer
 	wave_time = 0.0
+	cannon_cd = 3.0
 	steam = 25.0 * up("kazan")
 	aiming = -1
 	overtime = 1.0
@@ -364,6 +411,7 @@ func wave_cleared() -> void:
 		state = "map"
 		show_banner("HURDA LORDU YIKILDI!  Yeni bölge: %s  ·  Saha limiti +1" % REGION_NAMES[region], C_GOLD)
 		sfx("win")
+		open_wagon_choice()
 		return
 	if stop_kind == "elite":
 		var bonus := 30 + 3 * wave
@@ -374,9 +422,12 @@ func wave_cleared() -> void:
 		msg += "  (+%d faiz)" % interest
 	if pas_up != null:
 		msg += "  ·  %s +1 Sv" % rname(pas_up)
+	var was_elite := stop_kind == "elite"
 	to_map(msg, C_GREEN, "win")
 	if pas_up != null and modal == "":
 		check_star(pas_up)
+	if was_elite and modal == "":
+		open_wagon_choice()
 
 
 func wave_lost() -> void:
@@ -387,6 +438,9 @@ func wave_lost() -> void:
 		if not e.dead:
 			lost += 20.0 if e.boss else float(EN[e.type].cost) * 1.5
 	lost = round(minf(lost, reactor_max * 0.45))
+	if has_w("armor"):
+		lost = round(lost * 0.5)
+		wagon_hit("armor")
 	reactor_hp -= lost
 	reactor_flash = 0.4
 	shake = maxf(shake, 8.0)
@@ -400,6 +454,12 @@ func wave_lost() -> void:
 	queue.clear()
 	if autotest:
 		print("W%02d KAYIP | reaktör -%d → %d/%d | hurda %d" % [wave, lost, reactor_hp, reactor_max, gold])
+	if reactor_hp <= 0.0 and has_w("spare") and not spare_used:
+		# Yedek Lokomotif: bir kez kurtar
+		spare_used = true
+		reactor_hp = reactor_max * 0.5
+		wagon_hit("spare")
+		show_banner("YEDEK LOKOMOTİF DEVREDE!  Lokomotif %50 canla kurtuldu.", C_GREEN)
 	if reactor_hp <= 0.0:
 		reactor_hp = 0.0
 		end_run(false)

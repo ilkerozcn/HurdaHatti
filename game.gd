@@ -68,6 +68,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
+		if a == "--wagontest":
+			wagon_test()
+			state = "menu"
+			get_tree().quit()
+			return
 		if a == "--abilitytest":
 			ability_test()
 			state = "menu"

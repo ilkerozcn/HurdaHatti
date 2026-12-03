@@ -33,6 +33,9 @@ func hybrid_of(r: Dictionary) -> int:
 		if int(k) != r.cls and int(r.absorbed[k]) > bv:
 			bv = int(r.absorbed[k])
 			best = int(k)
+	if best < 0 and has_w("hylab"):
+		# Hibrit Laboratuvarı: hiç yabancı emmemiş robota da hibrit (sınıfa göre sabit)
+		best = (int(r.cls) + 4) % CLS.size()
 	return best
 
 
@@ -377,12 +380,20 @@ func calc(r: Dictionary) -> Dictionary:
 	s.crit += 0.06 * int(items_owned.get("scope", 0))
 	s.aspd *= 1.0 + 0.07 * int(items_owned.get("cooler", 0))
 	s.atk *= 1.0 + 0.1 * int(items_owned.get("surge", 0))
+	if has_w("tesla"):
+		s.zap = maxf(s.zap, 0.15)
+	if has_w("hylab") and r.branch == HYBRID:
+		s.hp *= 1.2
+		s.atk *= 1.2
 	s.armor = minf(s.armor, 0.75)
 	return s
 
 
 func roll_rarity() -> int:
 	var L: float = luck + (wave - 1) * 0.12 + chip_count("luck") * 1.0
+	if has_w("star"):
+		L += 2.5
+		wagon_hit("star")
 	var w := [maxf(10.0, 62.0 - 7.0 * L), 26.0 + 2.5 * L, 9.0 + 3.0 * L, 2.6 + 1.2 * L, 0.4 + 0.3 * L]
 	var total := 0.0
 	for x in w:
@@ -396,7 +407,9 @@ func roll_rarity() -> int:
 
 
 func melt_gain(a: Dictionary) -> int:
-	return 1 + a.rar + int(a.xp / 2) + (1 if chips.has("melt") else 0)
+	if has_w("shop"):
+		wagon_hit("shop")
+	return 1 + a.rar + int(a.xp / 2) + (1 if chips.has("melt") else 0) + (1 if has_w("shop") else 0)
 
 
 func melt_preview(a: Dictionary, b: Dictionary) -> String:
@@ -621,12 +634,14 @@ func pick_branch(i: int) -> void:
 
 
 func sell_value(r: Dictionary) -> int:
-	return 5 + r.rar * 6 + r.xp * 3
+	return (5 + r.rar * 6 + r.xp * 3) * (2 if has_w("furnace") else 1)
 
 
 func sell(r: Dictionary) -> void:
 	var v := sell_value(r)
 	gold += v
+	if has_w("furnace"):
+		wagon_hit("furnace")
 	robots.erase(r)
 	if selected == r:
 		selected = null
