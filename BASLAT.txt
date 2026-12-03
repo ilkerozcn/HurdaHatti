@@ -10,7 +10,7 @@ TEMEL OYUN
 - Raftan sahaya sürükle (sağ tık = hızlı yerleştir). E = EMME MODU: açıkken robotu robotun üstüne bırak = EM
   (kapalıyken yer değiştirir). KİLİT ve RAFTAKİLERİ EM düğmeleri sahanın altında.
 - ARENA: savaş başlayınca düşman ordusu sağ yarıya iner, iki ordu çarpışır. Robotların
-  hepsi düşerse reaktör hasar alır (en fazla %45), koşu sürer. Reaktör 0 = koşu biter.
+  hepsi düşerse lokomotif hasar alır (en fazla %45), koşu sürer. Lokomotif 0 = koşu biter.
   Son dalga (20) en fazla 3 kez denenir.
   45 sn sonra AŞIRI ISINMA (hasar her 10 sn'de ×1.5).
 - EMME SEVİYESİ: Sv.1-10, her seviye +%6 güç. Sv.3'te TERFİ: 2 dal ya da HİBRİT
@@ -23,7 +23,7 @@ TEMEL OYUN
   Pas Kardeşleri (hurda/ekonomi), Yeşil Çark (destek). Kurallar marka panelinin ipucunda.
 
 DERİNLİK
-- PAZAR: her dalga 4 teklif (sınıf güçlendirmeleri, Cila, Eğitim Çipi, mayınlar, reaktör...).
+- PAZAR: her dalga 4 teklif (sınıf güçlendirmeleri, Cila, Eğitim Çipi, mayınlar, lokomotif...).
 - OLAYLAR: 2, 4, 7, 11, 16. dalgalardan sonra seçim yapacağın rastgele olaylar.
 - 3 SEKTÖR: Hurdalık, Döküm Fabrikası (lav patlamaları), Buzul Deposu (yavaşlık, kar).
 - TEHLİKE 0-5: kazandıkça açılır, düşmanlar güçlenir, çekirdek ödülü artar.

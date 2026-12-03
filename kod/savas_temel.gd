@@ -15,7 +15,7 @@ func deploy_army() -> void:
 	var back: Array = []
 	var bosses: Array = []
 	for en in queue:
-		if en.type == "dev" or en.type == "queen":
+		if EN[en.type].get("lord", false):
 			bosses.append(en)
 		elif float(EN[en.type].range) >= 100.0:
 			back.append(en)
@@ -51,7 +51,7 @@ func place_one(en: Dictionary, p: Vector2) -> void:
 func spawn_enemy(entry: Dictionary, at = null, jitter := true) -> void:
 	var tp: String = entry.type
 	var d: Dictionary = EN[tp]
-	var boss := tp == "dev" or tp == "queen"
+	var boss: bool = EN[tp].get("lord", false)
 	var dang := 1.0 + 0.15 * danger
 	var hm: float = hp_mult(wave) * dang * float(next_wave_mod.get("hp", 1.0)) * ARMY_HP
 	if sector == 1:
@@ -393,6 +393,19 @@ func upd_enemy(e: Dictionary, dt: float, alive_r: Array) -> void:
 				for i in 2:
 					spawn_enemy({"type": "bug", "elite": false}, e.pos)
 				add_ring(e.pos, Color("#c46a35"), 40.0)
+		"king":
+			# Erimiş Kral: kalkan dururken sersemletilemez; 6 sn'de bir robotların altına lav
+			if e.shield > 0.0:
+				e.stun_t = 0.0
+			e.spawn_cd -= dt
+			if e.spawn_cd <= 0.0:
+				e.spawn_cd = 6.0
+				var tg: Array = alive_r.filter(func(x): return x.alive)
+				tg.shuffle()
+				for i in mini(3, tg.size()):
+					zones.append({"p": tg[i].pos, "r": 42.0, "t": 4.0, "t0": 4.0, "dps": 10.0 + 2.2 * wave, "side": "robot", "src": null, "col": Color("#ff6a1a")})
+					fx.append({"k": "ring", "p": tg[i].pos, "r": 46.0, "t": 0.4, "t0": 0.4, "col": Color("#ff8a1a")})
+				sfx("boom")
 		"magma":
 			e.trail_cd -= dt
 			if e.trail_cd <= 0.0:
@@ -409,6 +422,12 @@ func upd_enemy(e: Dictionary, dt: float, alive_r: Array) -> void:
 		if e.type == "dev":
 			for i in 3:
 				spawn_enemy({"type": "walker", "elite": true}, e.pos)
+		elif e.type == "king":
+			# erimiş kalkan + magma yürüyenler
+			e.shield = e.maxhp * 0.25
+			for i in 2:
+				spawn_enemy({"type": "magma", "elite": false}, e.pos)
+			fx.append({"k": "ring", "p": e.pos, "r": 90.0, "t": 0.6, "t0": 0.6, "col": Color("#ff8a1a")})
 		else:
 			for i in 2:
 				spawn_enemy({"type": "welder", "elite": false}, e.pos)
@@ -522,7 +541,7 @@ func enemy_attack(e: Dictionary, tgt, tpos: Vector2) -> void:
 		e.dead = true
 		boom(e.pos, 65.0, e.dmg)
 		return
-	if e.type == "dev":
+	if e.type == "dev" or e.type == "king":
 		boom(tpos, 80.0 if e.phase == 1 else 125.0, e.dmg)
 		shake = 7.0
 		return

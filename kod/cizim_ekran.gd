@@ -302,13 +302,13 @@ func draw_help() -> void:
 • YETENEK: Robotlar saldırdıkça ve hasar aldıkça mavi enerji barı dolar; dolunca yeteneğini kendiliğinden kullanır.
 • MARKALAR: Sahada aynı markadan 2/4/6 robot olunca bonus açılır.
 • ÇİPLER: Belirli sayıda çevirmeden sonra 3 çipten birini seçersin.
-• PAZAR: Her dalga yenilenir. Sınıf güçlendirmeleri, robot geliştirmeleri, mayınlar, reaktör onarımı.
+• PAZAR: Her dalga yenilenir. Sınıf güçlendirmeleri, robot geliştirmeleri, mayınlar, lokomotif onarımı.
 • OLAYLAR: Bazı dalgalardan sonra seçim yapacağın rastgele bir olay çıkar.
 • KADRO: 9 sınıftan makineye girecek 6'sını koşu başında seçersin. Topçu, Mühendis ve Dron Ustası Atölye'den açılır.
 • DALGA TEMALARI: Sürü, Hava Saldırısı, Zırhlı Konvoy, Sabotaj, Kuşatma. Bosslar canı yarıya inince öfkelenir.
 
 SAVAŞ
-• ARENA: Savaş başlayınca düşman ordusu sahanın sağ yarısına iner, iki ordu kendi kendine çarpışır. Robotların hepsi düşerse savaşı kaybedersin: kalan düşmanların gücü kadar REAKTÖR hasar alır (en fazla %45), koşu devam eder. Reaktör sıfırlanırsa koşu biter. 45 saniyeden sonra AŞIRI ISINMA: tüm hasar artar.
+• ARENA: Savaş başlayınca düşman ordusu sahanın sağ yarısına iner, iki ordu kendi kendine çarpışır. Robotların hepsi düşerse savaşı kaybedersin: kalan düşmanların gücü kadar LOKOMOTİF hasar alır (en fazla %45), koşu devam eder. Lokomotif sıfırlanırsa koşu biter. 45 saniyeden sonra AŞIRI ISINMA: tüm hasar artar.
 • 5. ve 15. dalga BASKIN, 10. ve 20. dalga BOSS dalgası. 20. dalgayı kazanırsan zafer.
 • Elit düşmanlar (8. dalgadan sonra) Hızlı, Zırhlı, Yenilenen ya da Kalkanlı olabilir. Kaynakçı düşmanları onarır, Bölünen ölünce ikiye ayrılır.
 • Koşu bitince ÇEKİRDEK kazanırsın. Atölye'de kalıcı geliştirmeler alırsın. Yeni sektörler ve tehlike seviyeleri ilerledikçe açılır.
@@ -322,7 +322,7 @@ func draw_over() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.65))
 	var r := Rect2(370, 90, 540, 560)
 	panel(r, C_PANEL, C_GOLD if won else C_RED)
-	txt(Vector2(r.position.x, r.position.y + 64), "ZAFER!" if won else "REAKTÖR ÇÖKTÜ", 42, C_GOLD if won else C_RED, 1, r.size.x, 6)
+	txt(Vector2(r.position.x, r.position.y + 64), "ZAFER!" if won else "LOKOMOTİF DEVRİLDİ", 42, C_GOLD if won else C_RED, 1, r.size.x, 6)
 	txt(Vector2(r.position.x, r.position.y + 92), "%s  ·  Tehlike %d" % [SECTORS[sector].name, danger], 14, C_DIM, 1, r.size.x)
 	var ls := [
 		"Ulaşılan bölge: %d / %d  ·  %d savaş" % [region + 1, REGIONS, wave - 1],
@@ -457,7 +457,7 @@ func draw_codex() -> void:
 		var r := Rect2(58 + col * 196, 104 + row * 170, 184, 160)
 		var known := seen.has(k)
 		var d: Dictionary = EN[k]
-		var edge := C_RED if k == "dev" or k == "queen" else (C_GOLD if d.has("sector") else C_EDGE)
+		var edge := C_RED if EN[k].get("lord", false) else (C_GOLD if d.has("sector") else C_EDGE)
 		panel(r, C_PANEL if known else Color("#121420"), edge)
 		var tex: Texture2D = tex_enemy[k]
 		var sc := 2.0 if tex.get_width() < 30 else 1.1

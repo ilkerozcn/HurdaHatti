@@ -55,7 +55,7 @@ func draw_wave_intro() -> void:
 	var sub := "%d düşman geliyor" % preview.list.size()
 	if preview.boss:
 		col = C_RED
-		sub = "BOSS: " + EN["dev" if wave == 10 else "queen"].name
+		sub = "HURDA LORDU: " + EN[LORDS[clampi(region, 0, LORDS.size() - 1)]].name
 	elif preview.elite:
 		col = Color("#ff9a3c")
 		sub = "BASKIN! Elit düşmanlar"
@@ -148,20 +148,13 @@ func draw_tip(s: String) -> void:
 func draw_top() -> void:
 	draw_rect(Rect2(0, 0, 1280, 46), Color("#141827"))
 	draw_rect(Rect2(0, 46, 1280, 2), C_EDGE)
-	var wt := "BÖLGE %d/%d · %s" % [region + 1, REGIONS, NODE_INFO[stop_kind][0]]
+	var wt := "BÖLGE %d/%d · " % [region + 1, REGIONS]
 	txt(Vector2(16, 30), wt, 20, C_TEXT, 0, -1, 3)
-	var tag := ""
-	var tagc := C_TEXT
-	if preview.get("boss", false):
-		tag = "BOSS"
-		tagc = C_RED
-	elif preview.get("elite", false):
-		tag = "BASKIN"
-		tagc = Color("#ff9a3c")
-	if tag != "":
-		var tx := 16 + font_body.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 10
-		draw_rect(Rect2(tx, 12, 62, 22), tagc.darkened(0.5))
-		txt(Vector2(tx, 29), tag, 14, tagc, 1, 62)
+	# istasyon türü kendi renginde (LORD kırmızı, ELİT turuncu...)
+	var kx := 16 + font_body.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var ki: Array = NODE_INFO[stop_kind]
+	var kc: Color = ki[2] if stop_kind != "battle" else C_TEXT
+	txt(Vector2(kx, 30), ki[0], 20, kc.lightened(0.15), 0, -1, 3)
 	# hurda
 	var gp := gold_pulse / 0.2
 	coin(Vector2(232, 23), 9 + gp * 2)
@@ -174,8 +167,8 @@ func draw_top() -> void:
 	draw_rect(Rect2(rb.position, Vector2(hpw, rb.size.y)), C_RED if reactor_flash <= 0.0 else C_TEXT)
 	draw_rect(Rect2(rb.position, Vector2(hpw, 4)), Color("#ff9da0"))
 	draw_rect(rb, Color("#000000"), false, 2.0)
-	txt(Vector2(rb.position.x, rb.position.y + 14), "REAKTÖR %d / %d" % [ceili(reactor_hp), reactor_max], 13, C_TEXT, 1, rb.size.x, 3)
-	add_tip(rb, "Reaktörün canı. Sıfırlanırsa koşu biter. Her dalga sonunda %15 onarılır.")
+	txt(Vector2(rb.position.x, rb.position.y + 14), "LOKOMOTİF %d / %d" % [ceili(reactor_hp), reactor_max], 13, C_TEXT, 1, rb.size.x, 3)
+	add_tip(rb, "Lokomotifin canı. Sıfırlanırsa koşu biter. Her kazanılan savaşta %10 onarılır.")
 	# saha / raf
 	txt(Vector2(588, 30), "Saha %d/%d" % [field_count(), field_limit], 15, C_TEXT if field_count() < field_limit else C_GOLD, 0, -1, 2)
 	add_tip(Rect2(584, 8, 90, 30), "Sahaya koyabileceğin en fazla robot sayısı. 7. ve 14. dalgada +1 artar.")

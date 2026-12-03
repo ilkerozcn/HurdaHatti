@@ -12,10 +12,10 @@ func _draw_glow() -> void:
 	var pulse := 0.5 + 0.5 * sin(t * 3.0)
 	var low := reactor_hp / reactor_max < 0.35
 	if low:
-		gl(REACTOR + o, 150.0, Color(1.0, 0.15, 0.1, 0.25 + 0.2 * sin(t * 8.0)))
+		gl(REACTOR + o, 90.0, Color(1.0, 0.15, 0.1, 0.25 + 0.2 * sin(t * 8.0)))
 	else:
-		gl(REACTOR + o, 130.0 + pulse * 14.0, Color(0.2, 0.6, 1.0, 0.32))
-	gl(REACTOR + o, 40.0, Color(0.6, 0.95, 1.0, 0.5))
+		gl(REACTOR + o, 70.0 + pulse * 10.0, Color(0.2, 0.6, 1.0, 0.28))
+	gl(REACTOR + o, 26.0, Color(0.6, 0.95, 1.0, 0.5))
 	if reactor_flash > 0.0:
 		gl(REACTOR + o, 100.0, Color(1.0, 0.3, 0.2, 0.7))
 	for s_ in shots:
@@ -147,6 +147,9 @@ func draw_field() -> void:
 		var zp: Vector2 = z.p + foot * 0.7
 		ellipse(zp, z.r, z.r * 0.35, Color(z.col, 0.2 * za + 0.06 * sin(t * 12.0 + z.p.x)))
 		ellipse(zp, z.r * 0.6, z.r * 0.2, Color(z.col.lightened(0.3), 0.25 * za))
+		if z.side == "robot":
+			# düşman alanı (lav vb.): robotlara zarar verdiğini belli eden parlak kenar
+			ellipse(zp, z.r, z.r * 0.35, Color(z.col.lightened(0.2), 0.55 * za + 0.2 * sin(t * 9.0 + z.p.y)), false, 2.0)
 		if z.get("rain", false):
 			# hurda yağmuru: gökten düşen parçalar
 			for k in 10:
@@ -299,21 +302,109 @@ func draw_field() -> void:
 
 
 func draw_reactor() -> void:
+	# LOKOMOTİF: ufuktaki raylarda duran hurda treni; kazan çekirdeği eski reaktör
 	var low := reactor_hp / reactor_max < 0.35
-	ellipse(REACTOR + Vector2(0, 30), 50, 14, Color(0, 0, 0, 0.45))
-	for i in 3:
+	var ry := GROUND_Y - 2.0
+	var ink := Color("#16121f")
+	# raylar ve traversler
+	var sx := FIELD.position.x
+	while sx < FIELD.end.x:
+		draw_rect(Rect2(sx, ry - 1, 12, 5), Color("#3a2a22"))
+		sx += 22.0
+	draw_line(Vector2(FIELD.position.x, ry), Vector2(FIELD.end.x, ry), Color("#6a6f7c"), 2.0)
+	draw_line(Vector2(FIELD.position.x, ry - 1), Vector2(FIELD.end.x, ry - 1), Color("#b8bfcc", 0.6), 1.0)
+	# vagonlar (lokomotifin arkasında, en fazla 3 tane görünür)
+	var ws: Array = []
+	for v in VAGONS:
+		if has_w(v.id):
+			ws.append(v)
+	for i in mini(3, ws.size()):
+		var x1 := LOCO_X - 6.0 - i * 58.0
+		draw_car(Rect2(x1 - 52.0, ry - 46.0, 52.0, 34.0), ws[i])
+		draw_line(Vector2(x1, ry - 16), Vector2(x1 + 6, ry - 16), ink, 3.0)
+	if ws.size() > 3:
+		var bp := Vector2(LOCO_X - 6.0 - 3 * 58.0 + 26.0, ry - 58.0)
+		draw_circle(bp, 11, ink)
+		draw_circle(bp, 9, C_GOLD)
+		txt(bp + Vector2(-11, 4), "+%d" % (ws.size() - 3), 11, ink, 1, 22)
+	# tekerlekler + biyel kolu
+	var wy := ry - 9.0
+	var spin := t * 1.5 if state == "battle" else 0.0
+	for wx in [632.0, 658.0, 704.0, 730.0]:
+		draw_circle(Vector2(wx, wy), 9, ink)
+		draw_circle(Vector2(wx, wy), 7, Color("#5a5f6c"))
+		for k in 3:
+			var a := spin + k * PI / 3.0
+			draw_line(Vector2(wx, wy) - Vector2(cos(a), sin(a)) * 6.0, Vector2(wx, wy) + Vector2(cos(a), sin(a)) * 6.0, ink, 1.5)
+		draw_circle(Vector2(wx, wy), 2, C_GOLD)
+	var rod := Vector2(cos(spin), sin(spin)) * 4.0
+	draw_line(Vector2(704, wy) + rod, Vector2(730, wy) + rod, Color("#a9b3cc"), 3.0)
+	# şasi
+	draw_rect(Rect2(LOCO_X - 2, ry - 30, 164, 14), ink)
+	draw_rect(Rect2(LOCO_X, ry - 28, 160, 10), Color("#2e2832"))
+	draw_rect(Rect2(LOCO_X, ry - 24, 160, 2), Color("#b0402a"))
+	# kabin (arkada)
+	draw_rect(Rect2(LOCO_X - 2, 212, 50, 60), ink)
+	draw_rect(Rect2(LOCO_X, 214, 46, 56), Color("#6a3e2a"))
+	draw_rect(Rect2(LOCO_X, 214, 46, 5), Color("#8e5a3a"))
+	draw_rect(Rect2(LOCO_X - 7, 206, 60, 9), ink)
+	draw_rect(Rect2(LOCO_X - 5, 207, 56, 6), Color("#3a2e36"))
+	var win_c := Color("#ffd27a") if not low else Color(1.0, 0.35, 0.25, 0.7 + 0.3 * sin(t * 10.0))
+	draw_rect(Rect2(LOCO_X + 9, 224, 26, 18), ink)
+	draw_rect(Rect2(LOCO_X + 11, 226, 22, 14), win_c)
+	# kazan gövdesi
+	draw_rect(Rect2(654, 234, 108, 40), ink)
+	draw_rect(Rect2(656, 236, 104, 36), Color("#4a5262"))
+	draw_rect(Rect2(656, 236, 104, 6), Color("#6e7a8e"))
+	draw_rect(Rect2(656, 264, 104, 8), Color("#353b48"))
+	for bx in [672.0, 716.0, 742.0]:
+		draw_rect(Rect2(bx, 236, 4, 36), Color("#2a2f3a"))
+	draw_circle(Vector2(762, 254), 20, ink)
+	draw_circle(Vector2(762, 254), 18, Color("#2a2f3a"))
+	draw_circle(Vector2(762, 254), 9, Color("#3a404e"))
+	# baca, far, tampon
+	draw_rect(Rect2(734, 204, 18, 34), ink)
+	draw_rect(Rect2(736, 206, 14, 32), Color("#3a3440"))
+	draw_rect(Rect2(730, 198, 26, 9), ink)
+	draw_rect(Rect2(732, 199, 22, 6), Color("#5a5262"))
+	draw_circle(Vector2(774, 238), 6, ink)
+	draw_circle(Vector2(774, 238), 4, Color("#fff2b0") if fmod(t, 2.0) > 0.15 else Color("#a08a40"))
+	draw_colored_polygon(PackedVector2Array([Vector2(770, ry - 28), Vector2(794, ry - 2), Vector2(770, ry - 2)]), ink)
+	draw_colored_polygon(PackedVector2Array([Vector2(771, ry - 24), Vector2(789, ry - 4), Vector2(771, ry - 4)]), Color("#b0402a"))
+	# kazan çekirdeği (eski reaktör) + koruyucu halkalar
+	for i in 2:
 		var a := t * (1.1 + i * 0.5) * (1.0 if i % 2 == 0 else -1.0) + i
-		var rr := 40.0 + i * 7.0
-		var col := Color(0.4, 0.85, 1.0, 0.55 - i * 0.13) if not low else Color(1.0, 0.35, 0.3, 0.6 - i * 0.13)
+		var col := Color(0.4, 0.85, 1.0, 0.5 - i * 0.15) if not low else Color(1.0, 0.35, 0.3, 0.6 - i * 0.15)
 		for k in 3:
 			var a0 := a + k * TAU / 3.0
-			draw_arc(REACTOR, rr, a0, a0 + 0.75, 10, col, 2.0)
-	spr(tex_reactor, REACTOR, 4.0, Color(3, 3, 3) if reactor_flash > 0.0 else Color.WHITE)
+			draw_arc(REACTOR, 22.0 + i * 5.0, a0, a0 + 0.75, 8, col, 2.0)
+	spr(tex_reactor, REACTOR, 2.0, Color(3, 3, 3) if reactor_flash > 0.0 else Color.WHITE)
 	if reactor_flash > 0.0:
-		spr(tex_reactor, REACTOR, 4.0, Color(1, 0.4, 0.4, 0.6))
+		spr(tex_reactor, REACTOR, 2.0, Color(1, 0.4, 0.4, 0.6))
+	# can çubuğu (lokomotifin üstünde)
 	var fr := clampf(reactor_hp / reactor_max, 0.0, 1.0)
-	draw_arc(REACTOR, 34, -PI * 0.5, -PI * 0.5 + TAU * fr, 32, Color(C_GREEN if fr > 0.35 else C_RED, 0.8), 3.0)
-	add_tip(Rect2(REACTOR - Vector2(32, 32), Vector2(64, 64)), "REAKTÖR %d/%d\nSenin canın. Savaş kaybedilirse kalan düşmanlar kadar hasar alır. Sıfırlanırsa koşu biter." % [reactor_hp, reactor_max])
+	var hb := Rect2(LOCO_X, 186, 150, 7)
+	draw_rect(hb.grow(1.0), ink)
+	draw_rect(hb, Color("#3a1a1a"))
+	draw_rect(Rect2(hb.position, Vector2(hb.size.x * fr, hb.size.y)), C_GREEN if fr > 0.35 else C_RED)
+	txt(Vector2(hb.position.x, hb.position.y - 3), "LOKOMOTİF %d/%d" % [reactor_hp, reactor_max], 11, C_TEXT, 0, -1, 2)
+	add_tip(Rect2(LOCO_X - 8, 180, 190, 120), "LOKOMOTİF %d/%d\nSenin canın. Savaş kaybedilirse kalan düşmanlar kadar hasar alır. Sıfırlanırsa koşu biter." % [reactor_hp, reactor_max])
+
+
+func draw_car(rc: Rect2, v: Dictionary) -> void:
+	# arenadaki vagon: rengi vagonun rengi, üstüne gelince kuralı
+	var ink := Color("#16121f")
+	var col: Color = v.col
+	draw_rect(rc.grow(2.0), ink)
+	draw_rect(rc, col.darkened(0.25))
+	draw_rect(Rect2(rc.position, Vector2(rc.size.x, 6)), col.lightened(0.25))
+	draw_rect(Rect2(rc.position + Vector2(6, 11), Vector2(rc.size.x - 12, 12)), col.darkened(0.5))
+	for wx in [0.25, 0.75]:
+		var c := Vector2(rc.position.x + rc.size.x * wx, rc.end.y + 6)
+		draw_circle(c, 7, ink)
+		draw_circle(c, 5, Color("#5a5f6c"))
+		draw_circle(c, 1.5, C_GOLD)
+	add_tip(rc, "%s\n%s" % [v.name, v.desc])
 
 
 func draw_preview() -> void:

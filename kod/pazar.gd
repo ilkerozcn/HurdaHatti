@@ -149,7 +149,7 @@ func do_event(act: String) -> void:
 				sfx("win")
 			else:
 				reactor_hp = maxf(1.0, reactor_hp - 25.0)
-				show_banner("Sandık patladı! Reaktör -25", C_RED)
+				show_banner("Sandık patladı! Lokomotif -25", C_RED)
 				shake = 10.0
 				aberr = 1.0
 				sfx("boom")

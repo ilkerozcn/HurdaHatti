@@ -9,7 +9,7 @@ func shot_driver() -> void:
 	shot_wait -= 1
 	if shot_wait > 0:
 		return
-	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull", "16_map", "17_wagon"]
+	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull", "16_map", "17_wagon", "18_lord", "19_lord2"]
 	if shot_step > 0 and shot_step <= names.size():
 		get_viewport().get_texture().get_image().save_png(shot_dir + "/" + names[shot_step - 1] + ".png")
 	match shot_step:
@@ -138,6 +138,16 @@ func shot_driver() -> void:
 			modal_data = ["cannon", "hylab", "spare"]
 			modal = "wagon"
 			shot_wait = 10
+		17:
+			# Döküm bölgesinin lordu: Erimiş Kral, vagonlu lokomotif
+			modal = ""
+			wagons = {"coal": true, "tesla": true, "cannon": true, "armor": true, "loot": true}
+			stop_kind = "boss"
+			begin_prep()
+			start_wave()
+			shot_wait = 50
+		18:
+			shot_wait = 260
 		_:
 			get_tree().quit()
 	shot_step += 1

@@ -214,9 +214,11 @@ func upd_ambient(delta: float) -> void:
 			d.p.y = FIELD.end.y
 	if state == "battle" and modal == "":
 		smoke_t -= delta
-		if smoke_t <= 0.0 and reactor_hp / reactor_max < 0.35:
-			smoke_t = 0.12
-			fx.append({"k": "smoke", "p": REACTOR + Vector2(rng.randf_range(-20, 20), -18), "v": Vector2(rng.randf_range(-12, 12), -42), "t": 1.3, "t0": 1.3, "sz": rng.randf_range(4.0, 8.0), "col": Color.GRAY})
+		if smoke_t <= 0.0:
+			# baca dumanı: lokomotif hasarlıyken koyu ve yoğun
+			var hurt := reactor_hp / reactor_max < 0.35
+			smoke_t = 0.12 if hurt else 0.45
+			fx.append({"k": "smoke", "p": LOCO_STACK + Vector2(rng.randf_range(-4, 4), 0), "v": Vector2(rng.randf_range(-14, -4), -40), "t": 1.6, "t0": 1.6, "sz": rng.randf_range(4.0, 8.0), "col": Color(0.25, 0.22, 0.22) if hurt else Color(0.85, 0.85, 0.9, 0.7)})
 
 
 func upd_ui_fx(delta: float) -> void:

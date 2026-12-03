@@ -18,7 +18,9 @@ const CELL_W := 85.0
 const CELL_H := 80.0
 const GCOLS := 4
 const GROWS := 3
-const REACTOR := Vector2(452, 306)
+const REACTOR := Vector2(694, 254)   # lokomotifin kazan çekirdeği (sahanın arka ufkunda, raylar üstünde)
+const LOCO_X := 610.0                # lokomotifin arka ucu; vagonlar bunun soluna dizilir
+const LOCO_STACK := Vector2(743, 200)  # baca ağzı (duman buradan çıkar)
 const REEL_O := Vector2(66, 108)
 const RCELL := 96.0
 const BENCH_Y := 618.0
@@ -38,7 +40,7 @@ const ABILITIES := [
 	{"id": "repair", "name": "Acil Tamir", "cost": 50, "target": false, "r": 0.0, "col": Color("#6ee07a"),
 		"desc": "Tüm robotların canı %25 dolar ve kalkan kazanırlar."},
 ]
-const LORD_HP := [0.6, 0.85, 1.0]   # Hurda Lordu canı bölgeye göre
+const LORD_HP := [0.8, 1.15, 1.6]   # Hurda Lordu canı bölgeye göre
 const MAP_COLS := 7
 const MAP_X0 := 150.0
 const MAP_DX := 140.0
@@ -75,6 +77,13 @@ const VAGONS := [
 	{"id": "spare", "name": "Yedek Lokomotif", "col": Color("#6ee07a"), "desc": "Lokomotif bir kez yok olmak yerine %50 canla kurtulur."},
 	{"id": "star", "name": "Yıldız Vagonu", "col": Color("#ff5ce1"), "desc": "Nadir robot çıkma ihtimali belirgin şekilde artar."},
 ]
+# her bölgenin Hurda Lordu ve giriş sözü
+const LORDS := ["dev", "king", "queen"]
+const LORD_QUOTES := {
+	"dev": "Bu hurdalık benim! Raylarını tek tek sökeceğim!",
+	"king": "Fırınlarım sizin için kızgın, demir yığınları!",
+	"queen": "Pas her şeyi yer. Sıra sende, makinist.",
+}
 const REGION_NAMES := ["Hurdalık", "Döküm Fabrikası", "Buzul Deposu"]
 const SPIN_COSTS := [10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
 const KICK_COST := 8
@@ -85,10 +94,10 @@ const ARMY_BOSS_X := 1120.0
 const ARMY_ROWS := 4
 const ARMY_COL_GAP := 62.0
 const ARMY_BUDGET := 0.55      # eski akış bütçesinin oranı (hepsi birden geldikleri için daha az düşman)
-const ARMY_HP := 1.7           # buna karşılık daha dayanıklı
-const ARMY_DMG := 1.25
+const ARMY_HP := 2.5           # buna karşılık daha dayanıklı
+const ARMY_DMG := 1.55
 const ABSORB_TIME := 0.6       # emme animasyonu süresi (sn)
-const FINAL_TRIES := 3         # son dalga en fazla bu kadar denenir
+const FINAL_TRIES := 2         # bir Hurda Lordu en fazla bu kadar denenir
 const KITE_DIST := 70.0        # menzilli robot bu mesafedeki yakın dövüşçüden geri çekilir
 const OVERTIME_AT := 45.0      # bu saniyeden sonra "aşırı ısınma": hasar her 10 sn'de ×1.5
 const LINES := [
@@ -234,8 +243,8 @@ const CHIPS := [
 	{"id": "interest", "name": "Hurda Faizi", "max": 1, "desc": "Dalga sonunda elindeki hurdanın %15'i kadar faiz (en çok 25)."},
 	{"id": "luck", "name": "Parlak Kaplama", "max": 2, "desc": "Nadir robot çıkma şansı artar."},
 	{"id": "diag", "name": "Çapraz Ustalık", "max": 1, "desc": "Çapraz hatlardan çıkan robotlar +1 nadirlik kazanır."},
-	{"id": "reactor", "name": "Reaktör Takviyesi", "max": 3, "desc": "Reaktör +40 maks. can kazanır ve tamamen onarılır."},
-	{"id": "turret", "name": "Reaktör Topu", "max": 1, "desc": "Reaktör saniyede bir ateş eder. Hasar: en yüksek robot ATK'sının %60'ı."},
+	{"id": "reactor", "name": "Lokomotif Takviyesi", "max": 3, "desc": "Lokomotif +40 maks. can kazanır ve tamamen onarılır."},
+	{"id": "turret", "name": "Lokomotif Topu", "max": 1, "desc": "Lokomotif saniyede bir ateş eder. Hasar: en yüksek robot ATK'sının %60'ı."},
 	{"id": "melt", "name": "Emme Ustası", "max": 1, "desc": "Her emme +1 ek seviye puanı verir."},
 	{"id": "repair", "name": "Tamir Ağı", "max": 1, "desc": "Savaşta tüm robotlar saniyede canının %1.5'ini yeniler."},
 	{"id": "overclock", "name": "Hız Aşırtma", "max": 2, "desc": "Tüm robotlar +%12 saldırı hızı."},
@@ -261,8 +270,9 @@ const EN := {
 	"magma": {"name": "Magma Yürüyen", "hp": 140.0, "spd": 30.0, "dmg": 12.0, "aspd": 0.9, "range": 14.0, "cost": 3.0, "reward": 3, "rad": 13.0, "minw": 2, "w": 2.0, "sector": 1, "desc": "Döküm Fabrikası'na özel. Arkasında robotları yakan erimiş metal bırakır."},
 	"frost": {"name": "Buz Yürüyen", "hp": 120.0, "spd": 32.0, "dmg": 9.0, "aspd": 1.0, "range": 14.0, "cost": 3.0, "reward": 3, "rad": 13.0, "minw": 2, "w": 2.0, "sector": 2, "desc": "Buzul Deposu'na özel. Vurduğu robotu dondurur: saldırı hızı yarıya iner."},
 	"bomber": {"name": "Kazan", "hp": 60.0, "spd": 50.0, "dmg": 42.0, "aspd": 1.0, "range": 12.0, "cost": 3.0, "reward": 2, "rad": 12.0, "minw": 8, "w": 1.5, "desc": "Temas edince patlar, çevresine hasar verir."},
-	"dev": {"name": "Hurda Dev", "hp": 11000.0, "spd": 19.0, "dmg": 45.0, "aspd": 0.45, "range": 22.0, "cost": 0.0, "reward": 40, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "BOSS. Yere vurup çevresindeki her şeye hasar verir."},
-	"queen": {"name": "Pas Kraliçesi", "hp": 34000.0, "spd": 16.0, "dmg": 40.0, "aspd": 0.6, "range": 130.0, "cost": 0.0, "reward": 80, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "BOSS. Uzaktan ateş eder, durmadan böcek doğurur."},
+	"dev": {"name": "Paslı Baron", "lord": true, "hp": 11000.0, "spd": 19.0, "dmg": 45.0, "aspd": 0.45, "range": 22.0, "cost": 0.0, "reward": 40, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "HURDALIK LORDU. Yere vurup çevresindeki her şeye hasar verir."},
+	"king": {"name": "Erimiş Kral", "lord": true, "hp": 16000.0, "spd": 18.0, "dmg": 40.0, "aspd": 0.5, "range": 24.0, "cost": 0.0, "reward": 60, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "DÖKÜM LORDU. Robotların altına lav döker; yarı canında erimiş kalkan kuşanır, kalkan dururken sersemletilemez."},
+	"queen": {"name": "Pas Kraliçesi", "lord": true, "hp": 34000.0, "spd": 16.0, "dmg": 40.0, "aspd": 0.6, "range": 130.0, "cost": 0.0, "reward": 80, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "BOSS. Uzaktan ateş eder, durmadan böcek doğurur."},
 }
 
 const SECTORS := [
@@ -281,7 +291,7 @@ const ITEMS := [
 	{"id": "b6", "name": "Ağır Barut", "cost": 30, "kind": "class", "cls": 6, "desc": "Tüm Topçular: ATK +%25."},
 	{"id": "b7", "name": "Hızlı Montaj", "cost": 30, "kind": "class", "cls": 7, "desc": "Tüm Mühendisler: taret ve mayın gücü +%30."},
 	{"id": "b8", "name": "Pil Paketi", "cost": 30, "kind": "class", "cls": 8, "desc": "Tüm Dron Ustaları: dron gücü +%30."},
-	{"id": "repair", "name": "Kaynak Takımı", "cost": 20, "kind": "now", "desc": "Reaktörü 40 can onarır."},
+	{"id": "repair", "name": "Kaynak Takımı", "cost": 20, "kind": "now", "desc": "Lokomotifi 40 can onarır."},
 	{"id": "token", "name": "Jeton Kesesi", "cost": 25, "kind": "now", "desc": "Bu dalga +2 çevirme hakkı."},
 	{"id": "boots", "name": "Yedek Bot", "cost": 15, "kind": "now", "desc": "Bu dalga +2 bedava tekme."},
 	{"id": "polish", "name": "Cila", "cost": 45, "kind": "robot", "desc": "Seçtiğin robotun nadirliği +1."},
@@ -289,18 +299,18 @@ const ITEMS := [
 	{"id": "rewire", "name": "Yeniden Kablolama", "cost": 15, "kind": "robot", "desc": "Seçtiğin robotun özelliğini yeniden atar."},
 	{"id": "rebrand", "name": "Etiket Makinesi", "cost": 15, "kind": "robot", "desc": "Seçtiğin robotun markasını değiştirir."},
 	{"id": "mines", "name": "Mayın Tarlası", "cost": 35, "kind": "perm", "desc": "Her dalga başında düşman yoluna 3 mayın döşenir. Birikir."},
-	{"id": "plating", "name": "Reaktör Kaplaması", "cost": 35, "kind": "perm", "desc": "Reaktör +30 maks. can."},
+	{"id": "plating", "name": "Lokomotif Kaplaması", "cost": 35, "kind": "perm", "desc": "Lokomotif +30 maks. can."},
 	{"id": "scope", "name": "Hedef Yazılımı", "cost": 40, "kind": "perm", "desc": "Tüm robotlar: kritik şansı +%6."},
 	{"id": "cooler", "name": "Sıvı Soğutma", "cost": 40, "kind": "perm", "desc": "Tüm robotlar: saldırı hızı +%7."},
 ]
 
 const EVENTS := [
 	{"title": "Kaçak Tüccar", "text": "Gölgelerden paslı bir tüccar çıkıyor: \"Sana parlak bir şey göstereyim mi, ortak?\"", "opts": [["50 hurda ver: ALTIN robot al", "trader_buy"], ["Uzaklaş", "none"]]},
-	{"title": "Paslı Sandık", "text": "Yolda kilitli bir sandık buldun. İçinden tuhaf bir tıkırtı geliyor.", "opts": [["Zorla aç (%65: +90 hurda, %35: patlar, reaktör -25)", "chest_open"], ["Dokunma", "none"]]},
+	{"title": "Paslı Sandık", "text": "Yolda kilitli bir sandık buldun. İçinden tuhaf bir tıkırtı geliyor.", "opts": [["Zorla aç (%65: +90 hurda, %35: patlar, lokomotif -25)", "chest_open"], ["Dokunma", "none"]]},
 	{"title": "Hurda Yağmuru", "text": "Gökyüzünden metal parçaları yağıyor!", "opts": [["Topla: +60 hurda", "rain_gold"], ["Makineye besle: bu dalga +3 çevirme", "rain_spin"]]},
 	{"title": "Kayıp Robot", "text": "Hasarlı ama çalışan bir robot sana doğru topallıyor.", "opts": [["Orduna kat (KROM robot)", "stray_take"], ["Parçalarına ayır: +40 hurda", "stray_scrap"]]},
-	{"title": "Aşırı Gerilim", "text": "Reaktör tehlikeli bir güç dalgası yayıyor. Bu enerjiyi robotlara aktarabilirsin.", "opts": [["Aktar: robotlar kalıcı +%10 ATK, reaktör -25 maks. can", "surge_take"], ["Topraklama yap", "none"]]},
-	{"title": "Yaşlı Mühendis", "text": "\"Bu kadar hurdayla iyi iş çıkarmışsın evlat. Gel biraz yardım edeyim.\"", "opts": [["En güçlü robotuna +3 emme seviyesi", "eng_xp"], ["Reaktörü tamamen onar", "eng_heal"]]},
+	{"title": "Aşırı Gerilim", "text": "Lokomotif tehlikeli bir güç dalgası yayıyor. Bu enerjiyi robotlara aktarabilirsin.", "opts": [["Aktar: robotlar kalıcı +%10 ATK, lokomotif -25 maks. can", "surge_take"], ["Topraklama yap", "none"]]},
+	{"title": "Yaşlı Mühendis", "text": "\"Bu kadar hurdayla iyi iş çıkarmışsın evlat. Gel biraz yardım edeyim.\"", "opts": [["En güçlü robotuna +3 emme seviyesi", "eng_xp"], ["Lokomotifi tamamen onar", "eng_heal"]]},
 	{"title": "Kara Borsa", "text": "Kapüşonlu biri sana parlayan bir çip uzatıyor. Fiyatı tuzlu.", "opts": [["70 hurda ver: çip seç", "black_chip"], ["Geç", "none"]]},
 	{"title": "Pas Fırtınası", "text": "Ufukta turuncu bir bulut. Fırtına düşmanları güçlendirecek ama beraberinde bolca hurda getirecek.", "opts": [["Fırtınaya gir: sonraki dalga düşman canı +%25, ödüller x2", "storm_in"], ["Sığınağa çekil", "none"]]},
 ]
@@ -327,7 +337,7 @@ const SKILLS := {
 	"charge": ["Hücum", "En uzaktaki düşmana dalar, yolundaki herkese %200 hasar."],
 	"shadow": ["Gölge Dansı", "Dokunulmaz olur, düşmanlar arasında ışınlanarak art arda vurur."],
 	"plunder": ["Yağma", "Hücum eder. 5 sn boyunca öldürmeler 3 kat hurda verir."],
-	"wave": ["Onarım Dalgası", "Yakındaki tüm robotları onarır, reaktöre de biraz can verir."],
+	"wave": ["Onarım Dalgası", "Yakındaki tüm robotları onarır, lokomotife de biraz can verir."],
 	"dome": ["Bariyer Kubbesi", "Tüm robotlara canlarının %25'i kadar kalkan verir."],
 	"overdrive": ["Aşırı Yük", "Tüm robotlara 4 sn boyunca +%50 saldırı hızı."],
 	"bombard": ["Bombardıman", "En kalabalık bölgeye 5 havan mermisi yağdırır."],
@@ -352,7 +362,7 @@ const THEMES := [
 ]
 
 const META := [
-	{"id": "reactor", "name": "Kalın Reaktör", "desc": "Reaktör +25 maks. can.", "max": 4, "cost": [4, 8, 12, 16]},
+	{"id": "reactor", "name": "Zırhlı Lokomotif", "desc": "Lokomotif +25 maks. can.", "max": 4, "cost": [4, 8, 12, 16]},
 	{"id": "start", "name": "Kumbara", "desc": "Koşuya +25 hurda ile başla.", "max": 4, "cost": [3, 6, 9, 12]},
 	{"id": "kick", "name": "Usta Tekme", "desc": "Dalga başına +1 bedava tekme.", "max": 2, "cost": [8, 16]},
 	{"id": "luck", "name": "Parlak Makara", "desc": "Nadir robot çıkma şansı artar.", "max": 3, "cost": [6, 12, 18]},

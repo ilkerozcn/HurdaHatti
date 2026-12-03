@@ -267,7 +267,7 @@ func build_wave(w: int, kind := "battle") -> Dictionary:
 		budget -= EN[pick].cost
 	list.shuffle()
 	if boss_w:
-		list.insert(int(list.size() / 3.0), {"type": "queen" if region >= REGIONS - 1 else "dev", "elite": false})
+		list.insert(int(list.size() / 3.0), {"type": LORDS[clampi(region, 0, LORDS.size() - 1)], "elite": false})
 	var counts := {}
 	for e in list:
 		var key: String = e.type
@@ -356,7 +356,8 @@ func start_wave() -> void:
 	state = "battle"
 	sfx("wave")
 	if preview.boss:
-		show_banner("BOSS DALGASI!", C_RED)
+		var lt: String = LORDS[clampi(region, 0, LORDS.size() - 1)]
+		show_banner("%s: \"%s\"" % [EN[lt].name.to_upper(), LORD_QUOTES[lt]], C_RED)
 	elif preview.elite:
 		show_banner("BASKIN DALGASI! Elit düşmanlar geliyor", C_RED)
 
@@ -379,7 +380,7 @@ func wave_cleared() -> void:
 			pas_up = pas[rng.randi_range(0, pas.size() - 1)]
 			pas_up.xp += 1
 			brand_hit("pas_seviye")
-	reactor_hp = minf(reactor_max, reactor_hp + reactor_max * 0.15)
+	reactor_hp = minf(reactor_max, reactor_hp + reactor_max * 0.10)
 	next_wave_mod = {}
 	wrecks.clear()
 	minions.clear()
@@ -399,7 +400,7 @@ func wave_cleared() -> void:
 		for r in robots:
 			if r.loc == "field" and CLS[r.cls].kind == "ranged":
 				walk += float(r.get("walked", 0.0))
-		print("W%02d temiz | menzilli yürüdü %dpx | %ds | reaktör %d/%d | hurda %d | saha %d raf %d | toplam ATK %d | çip %s" % [wave, walk, wave_time, reactor_hp, reactor_max, gold, field_count(), bench_count(), power, str(chips.keys())])
+		print("W%02d temiz | menzilli yürüdü %dpx | %ds | lokomotif %d/%d | hurda %d | saha %d raf %d | toplam ATK %d | çip %s" % [wave, walk, wave_time, reactor_hp, reactor_max, gold, field_count(), bench_count(), power, str(chips.keys())])
 	if stop_kind == "boss":
 		run_cores += 4
 		if region >= REGIONS - 1:
@@ -431,13 +432,13 @@ func wave_cleared() -> void:
 
 
 func wave_lost() -> void:
-	# Arena: tüm robotlar düştü. Kalan düşmanların gücü kadar reaktör hasarı.
-	# tek bir kayıp en fazla reaktörün %45'ini götürür: bir kötü dalga koşuyu bitirmez
-	var lost := 4.0 + 1.0 * wave
+	# Arena: tüm robotlar düştü. Kalan düşmanların gücü kadar lokomotif hasarı.
+	# tek bir kayıp en fazla lokomotifin %50'sini götürür: bir kötü dalga koşuyu bitirmez
+	var lost := 6.0 + 1.5 * wave
 	for e in enemies:
 		if not e.dead:
-			lost += 20.0 if e.boss else float(EN[e.type].cost) * 1.5
-	lost = round(minf(lost, reactor_max * 0.45))
+			lost += 30.0 if e.boss else float(EN[e.type].cost) * 1.5
+	lost = round(minf(lost, reactor_max * 0.5))
 	if has_w("armor"):
 		lost = round(lost * 0.5)
 		wagon_hit("armor")
@@ -453,7 +454,7 @@ func wave_lost() -> void:
 	zones.clear()
 	queue.clear()
 	if autotest:
-		print("W%02d KAYIP | reaktör -%d → %d/%d | hurda %d" % [wave, lost, reactor_hp, reactor_max, gold])
+		print("W%02d KAYIP | lokomotif -%d → %d/%d | hurda %d" % [wave, lost, reactor_hp, reactor_max, gold])
 	if reactor_hp <= 0.0 and has_w("spare") and not spare_used:
 		# Yedek Lokomotif: bir kez kurtar
 		spare_used = true
