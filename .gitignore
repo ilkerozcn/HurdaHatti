@@ -5,3 +5,5 @@
 *.pck
 # Claude Code yerel ayarları
 .claude/settings.local.json
+araclar/.canli.pid
+araclar/canli.log

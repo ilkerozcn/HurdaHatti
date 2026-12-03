@@ -71,9 +71,43 @@ def changed(a: dict, b: dict) -> list:
     return [os.path.relpath(k, ROOT) for k in set(a) | set(b) if a.get(k) != b.get(k)]
 
 
+PID_FILE = os.path.join(ROOT, "araclar", ".canli.pid")
+
+
+def pid_alive(pid: int) -> bool:
+    # Windows: süreci açıp hâlâ çalışıyor mu bak (os.kill Windows'ta süreci öldürür, kullanılmaz)
+    if sys.platform == "win32":
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ok = k.GetExitCodeProcess(h, ctypes.byref(code))
+        k.CloseHandle(h)
+        return bool(ok) and code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def already_running() -> bool:
+    try:
+        pid = int(open(PID_FILE).read().strip())
+    except (OSError, ValueError):
+        return False
+    return pid != os.getpid() and pid_alive(pid)
+
+
 def main():
     if not os.path.isfile(GODOT):
         sys.exit(f"[canlı] Godot bulunamadı: {GODOT}\n  Yolu argüman olarak ver ya da GODOT ortam değişkenini ayarla.")
+    if already_running():
+        print("[canlı] İzleyici zaten çalışıyor, ikinci kopya açılmadı.", flush=True)
+        return
+    with open(PID_FILE, "w") as f:
+        f.write(str(os.getpid()))
     print("[canlı] Dosyalar izleniyor. Değişiklikte oyun yeniden açılır. Durdurmak: Ctrl+C", flush=True)
     state = snapshot()
     proc = start()
@@ -105,6 +139,11 @@ def main():
         print("\n[canlı] Durduruluyor.", flush=True)
     finally:
         stop(proc)
+        try:
+            if int(open(PID_FILE).read().strip()) == os.getpid():
+                os.remove(PID_FILE)
+        except (OSError, ValueError):
+            pass
 
 
 if __name__ == "__main__":

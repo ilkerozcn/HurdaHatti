@@ -57,6 +57,9 @@ KOD YAPISI
 CANLI ÖNİZLEME
 - python araclar/canli.py  → oyunu ayrı pencerede açar, .gd/.tscn/shader/görsel
   dosyaları değişince oyunu kapatıp yeniden açar. Durdurmak: Ctrl+C.
+- Claude Code bu projede oturum açınca izleyiciyi kendiliğinden başlatır
+  (.claude/settings.local.json içindeki SessionStart kancası → araclar/canli_baslat.py).
+  Zaten çalışıyorsa ikinci kopya açılmaz; çıktı araclar/canli.log dosyasında.
 
 TESTLER
 - python araclar/toplu_test.py 18   → autotest botunu 18 kez çalıştırıp kazanma oranı,
