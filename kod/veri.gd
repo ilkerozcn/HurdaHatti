@@ -158,7 +158,7 @@ const BRANCH := [
 	[["Hücre", "Bariyer", "Onarım ×1.3 (son formda ×1.6), 2 (3) hedef. Fazla onarım kalkana döner."],
 	 ["Aşırı Yük", "Çekirdek", "Menzilindeki robotlara saldırı hızı +%20 (son formda +%35)."]],
 	[["Havan", "Volkan", "Mermi düştüğü yeri 3 sn yakar. Patlama alanı +%25 (son formda +%50)."],
-	 ["Kuşatma", "Yıkıcı", "Ağır mermi: ATK ×1.8 (son formda ×2.6). Boss'lara +%50 hasar."]],
+	 ["Kuşatma", "Yıkıcı", "Ağır mermi: ATK ×1.8 (son formda ×2.6). Lordlara +%50 hasar."]],
 	[["Kule Ustası", "Kale Mimarı", "3 (son formda 4) tarete kadar kurar. Taretler +%40 (son formda +%80) güçlü."],
 	 ["Mayıncı", "Yıkım Uzmanı", "Taret yerine düşman yoluna mayın döşer: her 4 (son formda 3) sn'de bir."]],
 	[["Sürü", "Kovan Zihni", "+2 (son formda +4) dron. Dronlar biraz daha zayıf."],
@@ -227,7 +227,7 @@ const INFUSE := [
 	["Şoklu", "Vuruşların %30'u yakındaki düşmana kıvılcım sektirir.", "Vuruşların %45'i yakındaki düşmana kıvılcım sektirir."],
 	["Çevik", "Saldırı hızı +%25, %10 kaçınma.", "Saldırı hızı +%40, %20 kaçınma."],
 	["Onarımlı", "Verdiği hasarın %15'i kadar iyileşir, sürekli onarılır.", "Verdiği hasarın %25'i kadar iyileşir, sürekli onarılır."],
-	["Ağır", "ATK +%20, boss'lara +%40 hasar.", "ATK +%35, boss'lara +%40 hasar."],
+	["Ağır", "ATK +%20, lordlara +%40 hasar.", "ATK +%35, lordlara +%40 hasar."],
 	["Taretli", "Yanına 1 taret kurar.", "Yanına 2 taret kurar, taretler daha güçlü."],
 	["Dronlu", "Kendisine eşlik eden 1 saldırı dronu yönetir.", "Kendisine eşlik eden 2 saldırı dronu yönetir."],
 ]
@@ -272,7 +272,7 @@ const EN := {
 	"bomber": {"name": "Kazan", "hp": 60.0, "spd": 50.0, "dmg": 42.0, "aspd": 1.0, "range": 12.0, "cost": 3.0, "reward": 2, "rad": 12.0, "minw": 8, "w": 1.5, "desc": "Temas edince patlar, çevresine hasar verir."},
 	"dev": {"name": "Paslı Baron", "lord": true, "hp": 11000.0, "spd": 19.0, "dmg": 45.0, "aspd": 0.45, "range": 22.0, "cost": 0.0, "reward": 40, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "HURDALIK LORDU. Yere vurup çevresindeki her şeye hasar verir."},
 	"king": {"name": "Erimiş Kral", "lord": true, "hp": 16000.0, "spd": 18.0, "dmg": 40.0, "aspd": 0.5, "range": 24.0, "cost": 0.0, "reward": 60, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "DÖKÜM LORDU. Robotların altına lav döker; yarı canında erimiş kalkan kuşanır, kalkan dururken sersemletilemez."},
-	"queen": {"name": "Pas Kraliçesi", "lord": true, "hp": 34000.0, "spd": 16.0, "dmg": 40.0, "aspd": 0.6, "range": 130.0, "cost": 0.0, "reward": 80, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "BOSS. Uzaktan ateş eder, durmadan böcek doğurur."},
+	"queen": {"name": "Pas Kraliçesi", "lord": true, "hp": 34000.0, "spd": 16.0, "dmg": 40.0, "aspd": 0.6, "range": 130.0, "cost": 0.0, "reward": 80, "rad": 30.0, "minw": 99, "w": 0.0, "desc": "BUZUL LORDU. Uzaktan ateş eder, durmadan böcek doğurur."},
 }
 
 const SECTORS := [

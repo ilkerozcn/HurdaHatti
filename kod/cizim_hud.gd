@@ -105,8 +105,8 @@ func draw_tutorial() -> void:
 			target = Rect2(GRID_O, Vector2(GCOLS * CELL_W, GROWS * CELL_H))
 			msg = "EMME: E tuşuyla (ya da sahanın altındaki düğmeyle) EMME MODU'nu aç, sonra bir robotu başka bir robotun üstüne bırak. Alttaki onu emer, seviye atlar. Sv.3'te terfi!"
 		5:
-			target = Rect2(1076, 622, 90, 78)
-			msg = "PAZAR her dalga yenilenir. Fazla hurdanı eşyalara harca!"
+			target = Rect2(1180, 8, 92, 30)
+			msg = "Savaşta alttaki MAKİNİST düğmeleriyle (1-2-3) buhar harcayıp yetenek kullan. Savaştan sonra haritada PAZAR, ELİT ya da TAMİR istasyonunu seçebilirsin."
 	if msg == "":
 		return
 	var pulse := 0.5 + 0.5 * sin(t * 6.0)

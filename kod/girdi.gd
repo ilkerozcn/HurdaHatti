@@ -277,6 +277,10 @@ func on_button(id: String) -> void:
 		"codex":
 			state = "codex"
 			fade = 0.6
+		"cdx0":
+			codex_tab = 0
+		"cdx1":
+			codex_tab = 1
 		"close":
 			modal = settings_back if modal == "settings" else ""
 			settings_back = ""

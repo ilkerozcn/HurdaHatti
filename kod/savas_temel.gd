@@ -342,7 +342,7 @@ func kill(e: Dictionary, r) -> void:
 		flash_white = 0.5
 		aberr = 1.2
 		sfx("boom")
-		show_banner("%s YIKILDI!" % EN[e.type].name.to_upper(), C_GOLD)
+		show_banner("%s YIKILDI!" % tr_up(EN[e.type].name), C_GOLD)
 	elif e.elite:
 		hitstop = maxf(hitstop, 0.06)
 		shake = maxf(shake, 4.0)
@@ -415,7 +415,7 @@ func upd_enemy(e: Dictionary, dt: float, alive_r: Array) -> void:
 		e.phase = 2
 		e.spd *= 1.35
 		e.aspd *= 1.3
-		show_banner("%s ÖFKELENDİ!" % EN[e.type].name.to_upper(), C_RED)
+		show_banner("%s ÖFKELENDİ!" % tr_up(EN[e.type].name), C_RED)
 		shake = 10.0
 		aberr = 1.0
 		sfx("boom")

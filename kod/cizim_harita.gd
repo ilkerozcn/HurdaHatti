@@ -14,7 +14,7 @@ func draw_map() -> void:
 	var paper := Rect2(40, 96, 1200, 560)
 	panel(paper, Color(0.10, 0.09, 0.12, 0.92), Color("#6b4a3a"))
 	# başlık
-	txt(Vector2(0, 52), "HURDA HATTI  ·  BÖLGE %d/%d: %s" % [region + 1, REGIONS, REGION_NAMES[region].to_upper()], 28, C_GOLD, 1, 1280, 5)
+	txt(Vector2(0, 52), "HURDA HATTI  ·  BÖLGE %d/%d: %s" % [region + 1, REGIONS, tr_up(REGION_NAMES[region])], 28, C_GOLD, 1, 1280, 5)
 	var lk := Rect2(60, 66, 220, 16)
 	draw_rect(lk, Color("#2a1016"))
 	draw_rect(Rect2(lk.position, Vector2(lk.size.x * clampf(reactor_hp / reactor_max, 0, 1), lk.size.y)), C_RED)
@@ -65,6 +65,9 @@ func draw_map() -> void:
 		var nd2: Dictionary = map.nodes[hov_node]
 		var info: Array = NODE_INFO[nd2.kind]
 		tip = "%s\n%s" % [info[0], info[1]]
+		if nd2.kind == "boss":
+			var lt: String = LORDS[clampi(region, 0, LORDS.size() - 1)]
+			tip += "\n\n%s: %s" % [EN[lt].name, EN[lt].desc]
 	if choices.is_empty() and cur_node >= 0:
 		txt(Vector2(0, 690), "Hat sonu.", 14, C_DIM, 1, 1280)
 	else:
@@ -125,7 +128,10 @@ func draw_node_icon(nd: Dictionary, p: Vector2, can: bool, hov: bool) -> void:
 			draw_colored_polygon(crown, ic)
 	if nd.done:
 		draw_line(p + Vector2(-r * 0.7, -r * 0.7), p + Vector2(r * 0.7, r * 0.7), Color(0, 0, 0, 0.5), 3.0)
-	txt(Vector2(p.x - 40, p.y + r + 16), info[0], 11, col.lightened(0.2) if can else C_DIM, 1, 80, 2)
+	var lb: String = info[0]
+	if nd.kind == "boss":
+		lb = tr_up(EN[LORDS[clampi(region, 0, LORDS.size() - 1)]].name)
+	txt(Vector2(p.x - 60, p.y + r + 16), lb, 11, col.lightened(0.2) if can else C_DIM, 1, 120, 2)
 
 
 func draw_map_train(p: Vector2) -> void:

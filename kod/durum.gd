@@ -170,6 +170,7 @@ var spins_bonus := 0
 var tut_step := -1
 var mines: Array = []
 var settings_back := ""
+var codex_tab := 0   # kodeks sekmesi: 0 düşmanlar, 1 vagonlar
 var settings := {"music": 2, "sfx": 2, "shake": true, "full": false}
 
 

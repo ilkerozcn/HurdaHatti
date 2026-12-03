@@ -780,7 +780,7 @@ func draw_bench() -> void:
 		for o in shop_offers:
 			if not o.sold:
 				unsold += 1
-		button("market", Rect2(1076, 622, 90, 78), "PAZAR", modal == "" and applying == null, Color("#2f7a5a"), 17, "Eşya al: sınıf güçlendirmeleri, robot geliştirmeleri, reaktör onarımı... Her dalga yenilenir.")
+		button("market", Rect2(1076, 622, 90, 78), "PAZAR", modal == "" and applying == null, Color("#2f7a5a"), 17, "Eşya al: sınıf güçlendirmeleri, robot geliştirmeleri, lokomotif onarımı... Her pazar istasyonunda yeni teklifler.")
 		if not shop_seen and unsold > 0:
 			var bx := Rect2(1136, 616, 36, 16)
 			draw_rect(bx, C_RED)

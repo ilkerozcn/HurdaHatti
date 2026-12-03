@@ -368,3 +368,7 @@ func lava_tint(src: Image) -> Image:
 			im.set_pixel(x, y, Color((ramp[i] as Color).lerp(ramp[i + 1], k - i), c.a))
 	return im
 
+
+func tr_up(s: String) -> String:
+	# Türkçe büyük harf: to_upper() "i"yi "I" yapar, oysa "İ" olmalı
+	return s.replace("i", "İ").replace("ı", "I").to_upper()

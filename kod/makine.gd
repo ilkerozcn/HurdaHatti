@@ -297,7 +297,7 @@ func collect() -> void:
 		if best >= 3:
 			sfx("level")
 			flash_white = 0.35
-			show_banner("%s robot çıktı!" % RAR[best][0].to_upper(), RAR[best][1])
+			show_banner("%s robot çıktı!" % tr_up(RAR[best][0]), RAR[best][1])
 		if got < lines.size():
 			show_banner("Raf doldu, %d robot kayboldu." % (lines.size() - got), C_RED)
 	flash_lines = lines.duplicate()

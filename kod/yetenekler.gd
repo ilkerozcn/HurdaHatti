@@ -272,7 +272,7 @@ func cast_skill(r: Dictionary) -> bool:
 			deal(bd2, s.atk * s.summon * 6.0 * p * s.critm, true, r)
 			add_ring(bd2.pos, C_RED, 50.0)
 	r.cast_t = 0.45
-	add_text(r.pos + Vector2(0, -54), SKILLS[id][0].to_upper() + "!", col, 16)
+	add_text(r.pos + Vector2(0, -54), tr_up(SKILLS[id][0]) + "!", col, 16)
 	sfx("skill")
 	return true
 

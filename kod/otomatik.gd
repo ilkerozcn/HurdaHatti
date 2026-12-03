@@ -9,7 +9,7 @@ func shot_driver() -> void:
 	shot_wait -= 1
 	if shot_wait > 0:
 		return
-	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull", "16_map", "17_wagon", "18_lord", "19_lord2"]
+	var names := ["01_menu", "02_select", "03_spin", "04_pending", "05_prep", "06_battle", "07_battle2", "08_market", "09_event", "10_chip", "11_branch", "12_over", "13_codex", "14_select2", "15_modfull", "16_map", "17_wagon", "18_lord", "19_lord2", "20_codex_vagon", "21_help"]
 	if shot_step > 0 and shot_step <= names.size():
 		get_viewport().get_texture().get_image().save_png(shot_dir + "/" + names[shot_step - 1] + ".png")
 	match shot_step:
@@ -148,6 +148,16 @@ func shot_driver() -> void:
 			shot_wait = 50
 		18:
 			shot_wait = 260
+		19:
+			state = "codex"
+			codex_tab = 1
+			modal = ""
+			shot_wait = 10
+		20:
+			codex_tab = 0
+			state = "menu"
+			modal = "help"
+			shot_wait = 10
 		_:
 			get_tree().quit()
 	shot_step += 1

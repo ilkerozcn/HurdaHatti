@@ -343,6 +343,11 @@ func start_wave() -> void:
 	wave_intro = 1.8
 	if tut_step == 3:
 		tut_step = 4
+	elif tut_step == 5:
+		# son ipucu (Makinist) savaş başlayınca kapanır
+		tut_step = -1
+		save_data.tut_done = true
+		write_save()
 	if applying != null:
 		cancel_apply()
 	queue = preview.list.duplicate()  # sim'in ilk karesinde deploy_army() hepsini dizer
@@ -357,7 +362,7 @@ func start_wave() -> void:
 	sfx("wave")
 	if preview.boss:
 		var lt: String = LORDS[clampi(region, 0, LORDS.size() - 1)]
-		show_banner("%s: \"%s\"" % [EN[lt].name.to_upper(), LORD_QUOTES[lt]], C_RED)
+		show_banner("%s: \"%s\"" % [tr_up(EN[lt].name), LORD_QUOTES[lt]], C_RED)
 	elif preview.elite:
 		show_banner("BASKIN DALGASI! Elit düşmanlar geliyor", C_RED)
 
