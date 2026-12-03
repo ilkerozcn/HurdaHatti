@@ -42,6 +42,10 @@ func _input(event: InputEvent) -> void:
 						return
 					selected = null
 				elif state == "battle":
+					if aiming >= 0:
+						if FIELD.has_point(p):
+							use_ability(aiming, p)
+						return
 					var r2 = robot_under(p)
 					selected = r2
 			else:
@@ -53,6 +57,8 @@ func _input(event: InputEvent) -> void:
 						sfx("click")
 					drag = null
 					dragging = false
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and state == "battle" and aiming >= 0:
+			aiming = -1
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and state == "prep" and modal == "":
 			if applying != null:
 				cancel_apply()
@@ -75,7 +81,9 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE:
-				if applying != null:
+				if aiming >= 0:
+					aiming = -1
+				elif applying != null:
 					cancel_apply()
 				elif modal == "settings":
 					modal = settings_back
@@ -107,6 +115,8 @@ func _input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3:
 				if state == "prep" and modal == "":
 					kick(event.keycode - KEY_1)
+				elif state == "battle" and modal == "":
+					ab_press(event.keycode - KEY_1)
 			KEY_F:
 				speed = speed % 3 + 1
 			KEY_M:
@@ -121,6 +131,9 @@ func on_button(id: String) -> void:
 	sfx("click")
 	if id.begins_with("chip:"):
 		take_chip(modal_data[int(id.substr(5))])
+		return
+	if id.begins_with("ab:"):
+		ab_press(int(id.substr(3)))
 		return
 	if id.begins_with("node:"):
 		enter_node(int(id.substr(5)))

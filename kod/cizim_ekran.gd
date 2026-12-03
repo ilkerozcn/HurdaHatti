@@ -478,7 +478,7 @@ func draw_shop() -> void:
 		var m: Dictionary = META[i]
 		var col := i % 2
 		var row := i / 2
-		var r := Rect2(150 + col * 500, 126 + row * 82, 480, 74)
+		var r := Rect2(150 + col * 500, 122 + row * 64, 480, 60)
 		var is_cls: bool = str(m.id).begins_with("cls")
 		panel(r, C_PANEL if not is_cls else Color("#2a2034"), C_EDGE if not is_cls else Color("#8a5aa0"))
 		var lv := up(m.id)
@@ -487,10 +487,10 @@ func draw_shop() -> void:
 			var ci := int(str(m.id).substr(3))
 			spr(tex_var[vkey(ci, -1, 0, int(t * 5.0) % 4 if lv > 0 else 0)], r.position + Vector2(36, 34), 1.6, Color.WHITE if lv > 0 else Color(0.4, 0.4, 0.5))
 			tx = 70.0
-		txt(r.position + Vector2(tx, 28), m.name, 18, C_TEXT, 0, -1, 2)
-		txt(r.position + Vector2(tx, 48), m.desc, 13, C_DIM)
+		txt(r.position + Vector2(tx, 22), m.name, 17, C_TEXT, 0, -1, 2)
+		txt(r.position + Vector2(tx, 40), m.desc, 13, C_DIM)
 		for k in m.max:
-			draw_rect(Rect2(r.position.x + tx + k * 20, r.position.y + 56, 14, 10), C_BLUE if k < lv else Color(1, 1, 1, 0.1))
+			draw_rect(Rect2(r.position.x + tx + k * 20, r.position.y + 47, 14, 8), C_BLUE if k < lv else Color(1, 1, 1, 0.1))
 		if lv >= m.max:
 			txt(Vector2(r.end.x - 150, r.position.y + 44), "TAMAM", 16, C_GREEN, 1, 130)
 		else:

@@ -68,6 +68,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
+		if a == "--abilitytest":
+			ability_test()
+			state = "menu"
+			get_tree().quit()
+			return
 		if a == "--maptest":
 			map_test()
 			state = "menu"
@@ -153,8 +158,9 @@ func _process(delta: float) -> void:
 			hitstop -= delta
 			fdt = delta * 0.15
 		else:
+			var sdt := delta * (0.3 if aiming >= 0 else 1.0)   # nişan alırken zaman yavaşlar
 			for i in speed:
-				sim(delta)
+				sim(sdt)
 				if state != "battle":
 					break
 			fdt = delta * speed

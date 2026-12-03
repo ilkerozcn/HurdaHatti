@@ -26,6 +26,18 @@ const BIN := Rect2(1172, 618, 96, 86)
 const MAX_WAVE := 20               # (eski) dalga sayısı; tren haritasında koşu 3 bölge bossuyla biter
 # Tren haritası: 3 bölge (SECTORS sırasıyla), bölge başına MAP_COLS sütun + Hurda Lordu
 const REGIONS := 3
+# Makinist: savaşta buharla çalışan aktif yetenekler
+const STEAM_MAX := 100.0
+const STEAM_RATE := 8.0          # saniyede
+const STEAM_KILL := 3.0          # düşman başına
+const ABILITIES := [
+	{"id": "blast", "name": "Buhar Patlaması", "cost": 40, "target": true, "r": 90.0, "col": Color("#cfe6ff"),
+		"desc": "Seçtiğin noktada buhar patlar: alan hasarı, düşmanları geri iter ve kısa süre sersemletir."},
+	{"id": "rain", "name": "Hurda Yağmuru", "cost": 60, "target": true, "r": 110.0, "col": Color("#c08a5a"),
+		"desc": "Seçtiğin alana 3 saniye boyunca hurda yağar, içindeki düşmanlara sürekli hasar verir."},
+	{"id": "repair", "name": "Acil Tamir", "cost": 50, "target": false, "r": 0.0, "col": Color("#6ee07a"),
+		"desc": "Tüm robotların canı %25 dolar ve kalkan kazanırlar."},
+]
 const LORD_HP := [0.6, 0.85, 1.0]   # Hurda Lordu canı bölgeye göre
 const MAP_COLS := 7
 const MAP_X0 := 150.0
@@ -332,6 +344,8 @@ const META := [
 	{"id": "cls6", "name": "Topçu Lisansı", "desc": "Topçu sınıfı kadroya alınabilir.", "max": 1, "cost": [8]},
 	{"id": "cls7", "name": "Mühendis Lisansı", "desc": "Mühendis sınıfı kadroya alınabilir.", "max": 1, "cost": [12]},
 	{"id": "cls8", "name": "Dron Ustası Lisansı", "desc": "Dron Ustası sınıfı kadroya alınabilir.", "max": 1, "cost": [16]},
+	{"id": "kazan", "name": "Buhar Kazanı", "desc": "Savaşlara +25 buharla başla.", "max": 2, "cost": [6, 12]},
+	{"id": "usta_mak", "name": "Usta Makinist", "desc": "Makinist yetenekleri %15 ucuz.", "max": 1, "cost": [14]},
 ]
 
 

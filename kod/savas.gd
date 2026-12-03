@@ -1,4 +1,4 @@
-extends "res://kod/yetenekler.gd"
+extends "res://kod/makinist.gd"
 # =====================================================================
 #  HURDA HATTI — SAVAŞ
 #  Savaş simülasyonu ve robot yapay zekâsı.
@@ -7,6 +7,7 @@ extends "res://kod/yetenekler.gd"
 # ================================================================ BATTLE
 func sim(dt: float) -> void:
 	wave_time += dt
+	upd_steam(dt)
 	if not queue.is_empty():
 		deploy_army()
 	if wave_time > OVERTIME_AT:

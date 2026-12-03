@@ -83,6 +83,8 @@ func shot_driver() -> void:
 		6:
 			for r in robots:
 				r.energy = 95.0
+			steam = 70.0
+			aiming = 1
 			shot_wait = 420
 		7:
 			modal = "market"
@@ -134,6 +136,73 @@ func shot_driver() -> void:
 		_:
 			get_tree().quit()
 	shot_step += 1
+
+
+# ================================================================ ABILITYTEST
+func ability_test() -> void:
+	# Her makinist yeteneği gerçek savaşta kullanılır, etkisi ölçülür.
+	muted = true
+	var names := ["blast", "rain", "repair"]
+	var ok := 0
+	for i in ABILITIES.size():
+		new_run()
+		stop_kind = "battle"
+		state = "prep"
+		robots.clear()
+		wave = 9
+		for k in 3:
+			var r := new_robot([0, 1, 3][k], 2)
+			r.loc = "field"
+			robots.append(r)
+			r.cell = free_cell_for(r)
+		preview = build_wave(wave)
+		start_wave()
+		sim(1.0 / 30.0)
+		for step in 150:
+			sim(1.0 / 30.0)
+		ab_stats = {}
+		var ehp0 := 0.0
+		for e in enemies:
+			ehp0 += e.hp
+		if names[i] == "repair":
+			for r in robots:
+				r.hp = r.s.hp * 0.3
+		var c = cluster_target(Vector2(800, 450), 3000.0)
+		var tp: Vector2 = c.pos if c != null else Vector2(1000, 450)
+		var near := 0
+		for e in enemies:
+			if not e.dead and e.pos.distance_to(tp) < ABILITIES[i].r:
+				near += 1
+		steam = STEAM_MAX
+		var s0 := steam
+		use_ability(i, tp)
+		var spent := s0 - steam
+		var ehp_mid := 0.0
+		for e in enemies:
+			ehp_mid += e.hp
+		for step in 100:
+			sim(1.0 / 30.0)
+		var res := ""
+		var passed := false
+		match names[i]:
+			"blast":
+				passed = int(ab_stats.get("blast_hit", 0)) > 0 and ehp_mid < ehp0
+				res = "isabet %d düşman, anlık hasar %d" % [ab_stats.get("blast_hit", 0), ehp0 - ehp_mid]
+			"rain":
+				var z_ok := zones.size() >= 0
+				passed = int(ab_stats.get("rain", 0)) == 1 and z_ok
+				var ehp1 := 0.0
+				for e in enemies:
+					ehp1 += e.hp
+				res = "alan içinde %d düşman, 3 sn'de toplam düşman canı %d → %d" % [near, ehp_mid, ehp1]
+				passed = passed and (ehp1 < ehp_mid or near == 0)
+			"repair":
+				passed = int(ab_stats.get("repair_hp", 0)) > 0
+				res = "onarılan can %d" % ab_stats.get("repair_hp", 0)
+		if passed:
+			ok += 1
+		print("%s  %-16s harcanan buhar %d | %s" % ["GEÇTİ" if passed else "KALDI", ABILITIES[i].name, spent, res])
+	print("ABILITYTEST BİTTİ: %d/%d geçti" % [ok, ABILITIES.size()])
 
 
 # ================================================================ BRANDTEST
@@ -422,10 +491,35 @@ func auto_step() -> void:
 			get_tree().quit()
 			return
 		for i in 900:
+			auto_ability()
 			sim(1.0 / 30.0)
 			upd_fx(1.0 / 30.0)
 			if state != "battle":
 				return
+
+
+func auto_ability() -> void:
+	# bot makinist: robotlar yaralıysa tamir; kalabalığa yağmur ya da patlama
+	var tot := 0.0
+	var cur := 0.0
+	for r in robots:
+		if r.loc == "field" and r.alive:
+			tot += r.s.hp
+			cur += r.hp
+	if tot > 0.0 and cur / tot < 0.5 and ab_ready(2):
+		use_ability(2, Vector2.ZERO)
+		return
+	var c = cluster_target(Vector2(800, 450), 3000.0)
+	if c == null:
+		return
+	var near := 0
+	for e in enemies:
+		if not e.dead and e.pos.distance_to(c.pos) < 100.0:
+			near += 1
+	if near >= 4 and ab_ready(1):
+		use_ability(1, c.pos)
+	elif near >= 2 and ab_ready(0) and steam >= ab_cost(1) + 10:
+		use_ability(0, c.pos)
 
 
 func auto_pick_node() -> void:

@@ -308,6 +308,7 @@ func deal(e: Dictionary, dmg: float, crit: bool, r, quiet := false) -> void:
 func kill(e: Dictionary, r) -> void:
 	e.dead = true
 	kills += 1
+	steam = minf(STEAM_MAX, steam + STEAM_KILL)
 	var g: int = e.reward + chip_count("bounty")
 	if r != null:
 		g += r.s.loot

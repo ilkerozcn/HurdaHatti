@@ -301,6 +301,8 @@ func start_wave() -> void:
 		cancel_apply()
 	queue = preview.list.duplicate()  # sim'in ilk karesinde deploy_army() hepsini dizer
 	wave_time = 0.0
+	steam = 25.0 * up("kazan")
+	aiming = -1
 	overtime = 1.0
 	overtime_lv = 0
 	turret_cd = 1.0

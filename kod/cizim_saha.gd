@@ -147,6 +147,13 @@ func draw_field() -> void:
 		var zp: Vector2 = z.p + foot * 0.7
 		ellipse(zp, z.r, z.r * 0.35, Color(z.col, 0.2 * za + 0.06 * sin(t * 12.0 + z.p.x)))
 		ellipse(zp, z.r * 0.6, z.r * 0.2, Color(z.col.lightened(0.3), 0.25 * za))
+		if z.get("rain", false):
+			# hurda yağmuru: gökten düşen parçalar
+			for k in 10:
+				var fx_: float = z.p.x + sin(k * 12.9 + z.p.x) * z.r * 0.9
+				var fy := fmod(t * 420.0 + k * 53.0, 180.0)
+				var pp := Vector2(fx_, zp.y - 180.0 + fy)
+				draw_rect(Rect2(pp, Vector2(4, 6)), Color("#7a5a40") if k % 2 == 0 else Color("#a9b3cc"))
 	for m in minions:
 		if m.kind == "turret":
 			ellipse(m.p + Vector2(0, 8), 14, 4, Color(0, 0, 0, 0.4))
@@ -158,6 +165,7 @@ func draw_field() -> void:
 			var lf: float = clampf(m.life / 15.0, 0.0, 1.0)
 			draw_rect(Rect2(m.p + Vector2(-12, 12), Vector2(24 * lf, 2)), Color("#f0d24a"))
 	draw_reactor()
+	draw_aim()
 	# menzil göstergesi
 	var hov = robot_under(mouse) if not dragging else drag
 	if hov != null and hov.loc == "field" and t >= hov.born:
@@ -387,6 +395,56 @@ func brand_emblem(c: Vector2, i: int, alpha := 1.0) -> void:
 			draw_line(c + Vector2(-2, -3), c + Vector2(2, 2), ic, 1.0)
 
 
+func draw_ability_bar(area: Rect2) -> void:
+	# savaşta raf yerine makinist paneli: buhar göstergesi + 3 yetenek
+	var mr := Rect2(area.position.x + 12, area.position.y + 14, 290, 24)
+	txt(Vector2(mr.position.x, mr.position.y - 2), "MAKİNİST · BUHAR", 12, Color("#cfe6ff"), 0, -1, 2)
+	draw_rect(Rect2(mr.position + Vector2(0, 6), mr.size), Color("#0e1a26"))
+	var k := clampf(steam / STEAM_MAX, 0.0, 1.0)
+	draw_rect(Rect2(mr.position + Vector2(0, 6), Vector2(mr.size.x * k, mr.size.y)), Color("#7fc4ff").lerp(Color.WHITE, 0.2 + 0.2 * sin(t * 6.0)))
+	for i in ABILITIES.size():
+		var cx := mr.position.x + mr.size.x * float(ab_cost(i)) / STEAM_MAX
+		draw_rect(Rect2(cx - 1, mr.position.y + 6, 2, mr.size.y), Color(ABILITIES[i].col, 0.9))
+	draw_rect(Rect2(mr.position + Vector2(0, 6), mr.size), Color.BLACK, false, 2.0)
+	txt(Vector2(mr.position.x, mr.position.y + 25), "%d / %d" % [steam, STEAM_MAX], 13, C_TEXT, 1, mr.size.x, 2)
+	txt(Vector2(mr.position.x, mr.end.y + 34), "Zamanla ve öldürdükçe dolar · kısayol 1-2-3", 11, C_DIM)
+	for i in ABILITIES.size():
+		var ab: Dictionary = ABILITIES[i]
+		var br := Rect2(area.position.x + 320 + i * 176, area.position.y + 8, 168, 86)
+		var ready := ab_ready(i)
+		var on := aiming == i
+		var hov := br.has_point(mouse) and modal == ""
+		var bg: Color = ab.col.darkened(0.55 if ready else 0.8)
+		draw_rect(br, bg)
+		draw_rect(Rect2(br.position, Vector2(br.size.x, 4)), ab.col if ready else ab.col.darkened(0.5))
+		draw_rect(br, C_GOLD if on else (ab.col.lightened(0.2) if hov and ready else Color.BLACK), false, 3.0 if on else 2.0)
+		if ready and not on:
+			draw_rect(br.grow(2 + sin(t * 6.0 + i)), Color(ab.col, 0.35), false, 2.0)
+		txt(Vector2(br.position.x + 8, br.position.y + 24), "%d" % (i + 1), 16, C_DIM, 0, -1, 2)
+		txt(Vector2(br.position.x, br.position.y + 36), ab.name, 15, C_TEXT if ready else C_DIM, 1, br.size.x, 2)
+		txt(Vector2(br.position.x, br.position.y + 58), "%d buhar" % ab_cost(i), 13, Color("#cfe6ff") if ready else C_DIM, 1, br.size.x)
+		txt(Vector2(br.position.x, br.position.y + 76), ("HEDEF SEÇ" if on else ("Tıkla" if ready else "")), 11, C_GOLD if on else C_DIM, 1, br.size.x)
+		hits.append({"r": br, "id": "ab:%d" % i, "en": modal == ""})
+		if hov:
+			tip = "%s (%d buhar, kısayol %d)\n%s" % [ab.name, ab_cost(i), i + 1, ab.desc]
+
+
+func draw_aim() -> void:
+	# nişan: farenin altında yere yatık hedef halkası
+	if aiming < 0 or state != "battle":
+		return
+	var ab: Dictionary = ABILITIES[aiming]
+	draw_rect(FIELD, Color(0.3, 0.6, 1.0, 0.06))
+	if FIELD.has_point(mouse):
+		var rr: float = ab.r
+		var p := mouse + Vector2(0, ROBOT_FOOT * 0.7)
+		ellipse(p, rr, rr * 0.4, Color(ab.col, 0.18))
+		ellipse(p, rr, rr * 0.4, Color(ab.col, 0.9), false, 2.0)
+		draw_line(mouse + Vector2(-10, 0), mouse + Vector2(10, 0), ab.col, 2.0)
+		draw_line(mouse + Vector2(0, -10), mouse + Vector2(0, 10), ab.col, 2.0)
+	txt(Vector2(FIELD.position.x, FIELD.position.y + 30), "%s: hedefi seç  ·  sağ tık / Esc: iptal" % ab.name, 16, C_GOLD, 1, FIELD.size.x, 3)
+
+
 func draw_lock_icon(p: Vector2, alpha := 1.0) -> void:
 	draw_rect(Rect2(p + Vector2(-1, -1), Vector2(14, 12)), Color(0.05, 0.05, 0.08, 0.9 * alpha))
 	draw_rect(Rect2(p + Vector2(1, 4), Vector2(10, 7)), Color(C_GOLD, alpha))
@@ -581,7 +639,9 @@ func draw_enemy(e: Dictionary) -> void:
 func draw_bench() -> void:
 	var area := Rect2(418, 610, 856, 102)
 	panel(area, Color("#171a26"), C_EDGE)
-	txt(Vector2(424, 628 - 12), "", 1)
+	if state == "battle":
+		draw_ability_bar(area)
+		return
 	for i in 8:
 		var r := slot_rect(i)
 		if i >= bench_cap:
