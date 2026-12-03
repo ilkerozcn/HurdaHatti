@@ -42,6 +42,10 @@ func _input(event: InputEvent) -> void:
 						return
 					selected = null
 				elif state == "battle":
+					if aiming >= 0:
+						if FIELD.has_point(p):
+							use_ability(aiming, p)
+						return
 					var r2 = robot_under(p)
 					selected = r2
 			else:
@@ -53,6 +57,8 @@ func _input(event: InputEvent) -> void:
 						sfx("click")
 					drag = null
 					dragging = false
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and state == "battle" and aiming >= 0:
+			aiming = -1
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and state == "prep" and modal == "":
 			if applying != null:
 				cancel_apply()
@@ -75,14 +81,16 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE:
-				if applying != null:
+				if aiming >= 0:
+					aiming = -1
+				elif applying != null:
 					cancel_apply()
 				elif modal == "settings":
 					modal = settings_back
 					settings_back = ""
 				elif modal == "pause" or modal == "help" or modal == "market":
 					modal = ""
-				elif modal == "" and (state == "prep" or state == "battle"):
+				elif modal == "" and (state == "prep" or state == "battle" or state == "map"):
 					modal = "pause"
 				elif state == "shop" or state == "select" or state == "codex":
 					state = "menu"
@@ -100,10 +108,15 @@ func _input(event: InputEvent) -> void:
 					sfx("click")
 			KEY_ENTER, KEY_KP_ENTER:
 				if state == "prep" and modal == "":
-					start_wave()
+					if node_is_battle(stop_kind):
+						start_wave()
+					else:
+						leave_stop()
 			KEY_1, KEY_2, KEY_3:
 				if state == "prep" and modal == "":
 					kick(event.keycode - KEY_1)
+				elif state == "battle" and modal == "":
+					ab_press(event.keycode - KEY_1)
 			KEY_F:
 				speed = speed % 3 + 1
 			KEY_M:
@@ -118,6 +131,21 @@ func on_button(id: String) -> void:
 	sfx("click")
 	if id.begins_with("chip:"):
 		take_chip(modal_data[int(id.substr(5))])
+		return
+	if id.begins_with("wag:"):
+		take_wagon(modal_data[int(id.substr(4))])
+		return
+	if id.begins_with("ab:"):
+		ab_press(int(id.substr(3)))
+		return
+	if id.begins_with("node:"):
+		enter_node(int(id.substr(5)))
+		return
+	if id.begins_with("mine:"):
+		mine_take(int(id.substr(5)))
+		return
+	if id.begins_with("rest:"):
+		rest_take(int(id.substr(5)))
 		return
 	if id.begins_with("modrep:"):
 		mod_choose(int(id.substr(7)))
@@ -216,7 +244,10 @@ func on_button(id: String) -> void:
 			save_data.tut_done = true
 			write_save()
 		"start":
-			start_wave()
+			if node_is_battle(stop_kind):
+				start_wave()
+			else:
+				leave_stop()
 		"speed":
 			speed = speed % 3 + 1
 		"mute":
@@ -246,6 +277,10 @@ func on_button(id: String) -> void:
 		"codex":
 			state = "codex"
 			fade = 0.6
+		"cdx0":
+			codex_tab = 0
+		"cdx1":
+			codex_tab = 1
 		"close":
 			modal = settings_back if modal == "settings" else ""
 			settings_back = ""

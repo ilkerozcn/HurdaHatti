@@ -72,6 +72,20 @@ var overtime_lv := 0
 var absorb_mode := false            # EMME MODU (E): kapalıyken üstüne bırakmak yer değiştirir
 var absorbing: Array = []           # süren emme animasyonları {a, b, t, dur, p0}
 var absorb_queue: Array = []        # RAFTAKİLERİ EM sırası
+var map := {}                       # bölge haritası (gen_map)
+var cur_node := -1                  # trenin bulunduğu istasyon (-1: bölge başı)
+var region := 0
+var stop_kind := "battle"           # içinde bulunulan istasyonun türü
+var map_anim := 0.0                 # tren kayma animasyonu
+var map_from := Vector2.ZERO
+var boss_tries := 0
+var wagons := {}                   # takılı vagonlar (id → true)
+var wagon_stats := {}              # vagon kurallarının kaç kez çalıştığı (--wagontest)
+var spare_used := false
+var cannon_cd := 3.0
+var steam := 0.0                   # makinist buharı
+var aiming := -1                   # nişan alınan yetenek (-1: yok)
+var ab_stats := {}                 # yetenek kullanım sayaçları (--abilitytest)
 var final_tries := 0               # son dalgada kaybedilen deneme sayısı
 var shots: Array = []
 var fx: Array = []
@@ -156,6 +170,7 @@ var spins_bonus := 0
 var tut_step := -1
 var mines: Array = []
 var settings_back := ""
+var codex_tab := 0   # kodeks sekmesi: 0 düşmanlar, 1 vagonlar
 var settings := {"music": 2, "sfx": 2, "shake": true, "full": false}
 
 
@@ -252,3 +267,13 @@ func upd_fx(dt: float) -> void:
 		x.t -= dt
 		x.p.y -= 28.0 * dt
 	texts = texts.filter(func(x): return x.t > 0.0)
+
+
+# ================================================================ VAGON YARDIMCILARI
+func has_w(id: String) -> bool:
+	return wagons.has(id)
+
+
+func wagon_hit(id: String) -> void:
+	wagon_stats[id] = int(wagon_stats.get(id, 0)) + 1
+

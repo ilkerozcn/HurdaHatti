@@ -1,4 +1,4 @@
-extends "res://kod/cizim_hud.gd"
+extends "res://kod/cizim_harita.gd"
 # =====================================================================
 #  HURDA HATTI — ÇİZİM: EKRANLAR
 #  Ana çizim, modallar, menü, atölye, kodeks.
@@ -19,6 +19,8 @@ func _draw() -> void:
 			draw_select()
 		"codex":
 			draw_codex()
+		"map":
+			draw_map()
 		"prep", "battle":
 			draw_game()
 		"over":
@@ -42,6 +44,12 @@ func _draw() -> void:
 				draw_chip_modal()
 			"branch":
 				draw_branch_modal()
+			"mine":
+				draw_mine_modal()
+			"wagon":
+				draw_wagon_modal()
+			"rest":
+				draw_rest_modal()
 			"modfull":
 				draw_modfull_modal()
 			"pause":
@@ -97,9 +105,6 @@ func draw_game() -> void:
 
 
 # ---------------------------------------------------------------- MODALS
-func card(r: Rect2, accent: Color) -> void:
-	var hover := r.has_point(mouse)
-	panel(r.grow(4 if hover else 0), Color("#1d2233") if not hover else Color("#252c42"), accent if hover else accent.darkened(0.35))
 
 
 func draw_chip_modal() -> void:
@@ -284,32 +289,29 @@ func draw_event() -> void:
 
 
 func draw_help() -> void:
-	var r := Rect2(190, 50, 900, 620)
+	var r := Rect2(190, 24, 900, 680)
 	panel(r, C_PANEL, C_GOLD.darkened(0.3))
 	txt(Vector2(r.position.x, r.position.y + 44), "NASIL OYNANIR", 28, C_GOLD, 1, r.size.x, 4)
-	var s := """HAZIRLIK
-• ÇEVİR: Hurda harcayıp makineyi çevirirsin. 3×3 tabloda 8 hat var (3 yatay, 3 dikey, 2 çapraz). Bir hatta aynı sembolden 3 tane varsa o sınıftan bir robot çıkar. Bir çevirme birden fazla robot verebilir. Hat tutmazsa bedelin %30'u iade edilir.
-• Her dalgada 6 çevirme hakkın var. Maliyet her seferinde artar: 10 → 15 → 20 → 25 → 30 → 35.
-• TEKME: Sonuç gelince bir sütunu bir aşağı kaydırabilirsin. Alttaki sembol düşer, tepeye yenisi gelir. Dalga başına 1 bedava, sonra 8 hurda. TOPLA'ya basınca robotlar rafa gelir.
-• Robotları raftan sahadaki ızgaraya sürükle. Sağ tık: hızlı yerleştir / rafa al. Saha limiti var.
-• EMME: E tuşuyla EMME MODU'nu aç ve bir robotu diğerinin üstüne bırak (mod kapalıyken sadece yer değiştirirler; raf dolunca mod kendiliğinden açılır). Alttaki robot onu emer: EMME SEVİYESİ artar (Sv.1-10, her seviye güç) ve emilen robotun sınıf modülünü alır (aynı modül V'e kadar güçlenir). Modül yuvası nadirliğe bağlı: Paslı 1 … Plazma 5. Yuva doluysa birini sökersin ya da yeni modülü seviyeye çevirirsin. KİLİT: kilitli robot emilemez ve satılamaz. RAFTAKİLERİ EM: seçili robot raftakileri sırayla emer.
-• TERFİ: Sv.3'te yol seçersin: sınıfın iki dalından biri, ya da başka sınıftan robot emdiysen en çok emdiğin sınıftan gelen HİBRİT (ör. Tesla emen Kalkan → Şoklu Kalkan). Sv.7'de son formuna yükselir, yeteneği güçlenir, ikinci özellik kazanır.
-• YETENEK: Robotlar saldırdıkça ve hasar aldıkça mavi enerji barı dolar; dolunca yeteneğini kendiliğinden kullanır.
-• MARKALAR: Sahada aynı markadan 2/4/6 robot olunca bonus açılır.
-• ÇİPLER: Belirli sayıda çevirmeden sonra 3 çipten birini seçersin.
-• PAZAR: Her dalga yenilenir. Sınıf güçlendirmeleri, robot geliştirmeleri, mayınlar, reaktör onarımı.
-• OLAYLAR: Bazı dalgalardan sonra seçim yapacağın rastgele bir olay çıkar.
-• KADRO: 9 sınıftan makineye girecek 6'sını koşu başında seçersin. Topçu, Mühendis ve Dron Ustası Atölye'den açılır.
-• DALGA TEMALARI: Sürü, Hava Saldırısı, Zırhlı Konvoy, Sabotaj, Kuşatma. Bosslar canı yarıya inince öfkelenir.
+	var s := """YOLCULUK
+• Hurda treninle 3 bölgeyi geçersin: Hurdalık → Döküm Fabrikası → Buzul Deposu. Her bölge dallanan bir demiryolu haritası; sıradaki istasyonu sen seçersin.
+• İstasyonlar: ⚔ SAVAŞ · ☠ ELİT (zor, ödülü vagon) · PAZAR (alışveriş yalnızca burada) · OLAY · MADEN (hurda, robot ya da vagon enkazı) · TAMİR (lokomotifi onar ya da robotu geliştir) · LORD (bölgenin sonu).
+• HURDA LORDLARI: Paslı Baron, Erimiş Kral, Pas Kraliçesi. Lord en fazla 2 kez denenir. Üçüncü lordu yenersen zafer.
+• VAGONLAR: Trene takılan, oyunun kuralını değiştiren parçalar (ör. buhar hızlı dolar, ilk çevirme bedava, lokomotif bir kez kurtulur). Tüm liste Kodeks'te.
+
+HAZIRLIK
+• ÇEVİR: 3×3 makinede 8 hat var. Bir hatta aynı 3 sembol = o sınıftan robot. TEKME: bir sütunu aşağı kaydırır. TOPLA: robotlar rafa gelir.
+• Raftan sahaya sürükle (sağ tık = hızlı yerleştir). Saha limiti bölge geçtikçe artar.
+• EMME: E ile EMME MODU'nu aç, robotu başka bir robotun üstüne bırak. Alttaki onu emer: seviye (Sv.1-10) ve modül kazanır. Sv.3'te TERFİ (iki dal ya da HİBRİT), Sv.7'de SON FORM.
+• MARKALAR: Sahada aynı markadan 2/4/6 robot olunca kademe kuralları açılır. ÇİPLER: belirli sayıda çevirmeden sonra 3 çipten biri.
 
 SAVAŞ
-• ARENA: Savaş başlayınca düşman ordusu sahanın sağ yarısına iner, iki ordu kendi kendine çarpışır. Robotların hepsi düşerse savaşı kaybedersin: kalan düşmanların gücü kadar REAKTÖR hasar alır (en fazla %45), koşu devam eder. Reaktör sıfırlanırsa koşu biter. 45 saniyeden sonra AŞIRI ISINMA: tüm hasar artar.
-• 5. ve 15. dalga BASKIN, 10. ve 20. dalga BOSS dalgası. 20. dalgayı kazanırsan zafer.
-• Elit düşmanlar (8. dalgadan sonra) Hızlı, Zırhlı, Yenilenen ya da Kalkanlı olabilir. Kaynakçı düşmanları onarır, Bölünen ölünce ikiye ayrılır.
-• Koşu bitince ÇEKİRDEK kazanırsın. Atölye'de kalıcı geliştirmeler alırsın. Yeni sektörler ve tehlike seviyeleri ilerledikçe açılır.
+• İki ordu kendi kendine çarpışır; robotlar enerji dolunca yeteneklerini kullanır. 45 sn sonra AŞIRI ISINMA.
+• MAKİNİST: Savaşta BUHAR dolar (zamanla ve öldürdükçe). 1 Buhar Patlaması · 2 Hurda Yağmuru · 3 Acil Tamir. Nişan alırken zaman yavaşlar; sağ tık / Esc iptal.
+• Robotların hepsi düşerse savaş kaybedilir: kalan düşmanlar kadar LOKOMOTİF hasar alır (en fazla %50). Lokomotif sıfırlanırsa koşu biter. Kazanılan her savaş %10 onarır.
+• Koşu bitince ÇEKİRDEK kazanırsın; Atölye'de kalıcı geliştirmeler alırsın. Tehlike seviyeleri kazandıkça açılır.
 
-KISAYOLLAR: Boşluk = çevir/topla/durdur   1-2-3 = tekme   E = emme modu   Enter = savaş   F = hız   M = ses   Esc = menü"""
-	wraptext(Vector2(r.position.x + 30, r.position.y + 80), s, r.size.x - 60, 14, C_TEXT)
+KISAYOLLAR: Boşluk = çevir/topla/durdur   1-2-3 = tekme (hazırlık) / yetenek (savaş)   E = emme   Enter = savaş   F = hız   M = ses   Esc = menü"""
+	wraptext(Vector2(r.position.x + 30, r.position.y + 76), s, r.size.x - 60, 13, C_TEXT)
 	button("close", Rect2(r.get_center().x - 90, r.end.y - 56, 180, 40), "KAPAT", true, Color("#3a4360"), 16)
 
 
@@ -317,10 +319,10 @@ func draw_over() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.65))
 	var r := Rect2(370, 90, 540, 560)
 	panel(r, C_PANEL, C_GOLD if won else C_RED)
-	txt(Vector2(r.position.x, r.position.y + 64), "ZAFER!" if won else "REAKTÖR ÇÖKTÜ", 42, C_GOLD if won else C_RED, 1, r.size.x, 6)
+	txt(Vector2(r.position.x, r.position.y + 64), "ZAFER!" if won else "LOKOMOTİF DEVRİLDİ", 42, C_GOLD if won else C_RED, 1, r.size.x, 6)
 	txt(Vector2(r.position.x, r.position.y + 92), "%s  ·  Tehlike %d" % [SECTORS[sector].name, danger], 14, C_DIM, 1, r.size.x)
 	var ls := [
-		"Ulaşılan dalga: %d / %d" % [wave, MAX_WAVE],
+		"Ulaşılan bölge: %d / %d  ·  %d savaş" % [region + 1, REGIONS, wave - 1],
 		"Yok edilen düşman: %d" % kills,
 		"Kazanılan çekirdek: +%d" % gained_cores,
 		"Toplam çekirdek: %d" % int(save_data.cores),
@@ -392,13 +394,13 @@ func draw_menu() -> void:
 func draw_select() -> void:
 	draw_menu_bg()
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.5))
-	txt(Vector2(0, 62), "YENİ KOŞU", 36, C_GOLD, 1, 1280, 6)
+	txt(Vector2(0, 62), "YENİ KOŞU  ·  GÜZERGÂH: 3 BÖLGE", 32, C_GOLD, 1, 1280, 6)
 	for i in 3:
 		var r := Rect2(115 + i * 360, 80, 330, 262)
-		var un := sector_unlocked(i)
-		var sel := sector == i
-		if un:
-			hits.append({"r": r, "id": "sec:%d" % i, "en": true})
+		var un := true
+		var sel := false
+		if i < 2:
+			txt(Vector2(r.end.x - 2, r.position.y + 136), "→", 34, C_GOLD, 1, 40, 4)
 		var hov := r.has_point(mouse) and un
 		panel(r.grow(4 if sel else (2 if hov else 0)), Color("#1d2233") if un else Color("#121420"), C_GOLD if sel else (C_EDGE.lightened(0.2) if hov else C_EDGE))
 		draw_texture_rect(sector_prev[i], Rect2(r.position + Vector2(16, 14), Vector2(r.size.x - 32, 92)), false, Color.WHITE if un else Color(0.35, 0.35, 0.4))
@@ -441,28 +443,48 @@ func draw_select() -> void:
 func draw_codex() -> void:
 	draw_menu_bg()
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.55))
+	txt(Vector2(0, 56), "KODEKS", 38, Color("#c08aff"), 1, 1280, 6)
+	button("cdx0", Rect2(462, 68, 170, 30), "DÜŞMANLAR", true, Color("#5a3a8a") if codex_tab == 0 else Color("#3a4360"), 14)
+	button("cdx1", Rect2(648, 68, 170, 30), "VAGONLAR", true, Color("#5a3a8a") if codex_tab == 1 else Color("#3a4360"), 14)
+	if codex_tab == 0:
+		draw_codex_enemies()
+	else:
+		draw_codex_wagons()
+	button("menu", Rect2(560, 620, 160, 40), "GERİ", true, Color("#3a4360"), 16)
+
+
+func draw_codex_enemies() -> void:
 	var seen: Array = save_data.get("seen", [])
 	var keys: Array = EN.keys()
-	txt(Vector2(0, 60), "KODEKS", 38, Color("#c08aff"), 1, 1280, 6)
-	txt(Vector2(0, 88), "Karşılaştığın düşmanlar: %d / %d" % [seen.size(), keys.size()], 14, C_DIM, 1, 1280, 2)
+	txt(Vector2(0, 686), "Karşılaştığın düşmanlar: %d / %d   ·   kırmızı çerçeve: Hurda Lordu, altın: bölgeye özel" % [seen.size(), keys.size()], 13, C_DIM, 1, 1280, 2)
 	for i in keys.size():
 		var k: String = keys[i]
-		var col := i % 6
-		var row := i / 6
-		var r := Rect2(58 + col * 196, 104 + row * 170, 184, 160)
+		var col := i % 7
+		var row := i / 7
+		var r := Rect2(54 + col * 168, 106 + row * 170, 160, 162)
 		var known := seen.has(k)
 		var d: Dictionary = EN[k]
-		var edge := C_RED if k == "dev" or k == "queen" else (C_GOLD if d.has("sector") else C_EDGE)
+		var edge := C_RED if EN[k].get("lord", false) else (C_GOLD if d.has("sector") else C_EDGE)
 		panel(r, C_PANEL if known else Color("#121420"), edge)
 		var tex: Texture2D = tex_enemy[k]
-		var sc := 2.0 if tex.get_width() < 30 else 1.1
-		spr(tex_enemy_walk[k] if known and int(t * 4.0 + i) % 2 == 0 else tex, r.position + Vector2(92, 44), sc, Color.WHITE if known else Color(0, 0, 0, 0.9))
-		txt(Vector2(r.position.x, r.position.y + 92), d.name if known else "???", 15, C_TEXT if known else C_DIM, 1, r.size.x, 2)
+		var sc := 2.0 if tex.get_width() < 30 else 1.0
+		spr(tex_enemy_walk[k] if known and int(t * 4.0 + i) % 2 == 0 else tex, r.position + Vector2(80, 44), sc, Color.WHITE if known else Color(0, 0, 0, 0.9))
+		txt(Vector2(r.position.x, r.position.y + 92), d.name if known else "???", 14, C_TEXT if known else C_DIM, 1, r.size.x, 2)
 		if known:
-			wraptext(r.position + Vector2(10, 108), d.desc, r.size.x - 20, 11, Color("#c9d3ea"), 4)
+			wraptext(r.position + Vector2(8, 106), d.desc, r.size.x - 16, 10, Color("#c9d3ea"), 4)
 		else:
 			txt(Vector2(r.position.x, r.position.y + 118), "Henüz karşılaşılmadı", 11, C_DIM, 1, r.size.x)
-	button("menu", Rect2(560, 620, 160, 40), "GERİ", true, Color("#3a4360"), 16)
+
+
+func draw_codex_wagons() -> void:
+	txt(Vector2(0, 686), "Vagonlar elit ve lord savaşlarından sonra seçilir; madenden de çıkabilir. Koşu boyunca trende kalır.", 13, C_DIM, 1, 1280, 2)
+	for i in VAGONS.size():
+		var v: Dictionary = VAGONS[i]
+		var r := Rect2(54 + (i % 4) * 296, 108 + (i / 4) * 126, 286, 116)
+		panel(r, C_PANEL, (v.col as Color).darkened(0.2))
+		draw_wagon_icon(r.position + Vector2(44, 52), v.id, 2.6)
+		txt(r.position + Vector2(88, 30), v.name, 15, (v.col as Color).lightened(0.35), 0, -1, 2)
+		wraptext(r.position + Vector2(88, 48), v.desc, r.size.x - 98, 11, Color("#c9d3ea"), 4)
 
 
 func draw_shop() -> void:
@@ -475,7 +497,7 @@ func draw_shop() -> void:
 		var m: Dictionary = META[i]
 		var col := i % 2
 		var row := i / 2
-		var r := Rect2(150 + col * 500, 126 + row * 82, 480, 74)
+		var r := Rect2(150 + col * 500, 122 + row * 64, 480, 60)
 		var is_cls: bool = str(m.id).begins_with("cls")
 		panel(r, C_PANEL if not is_cls else Color("#2a2034"), C_EDGE if not is_cls else Color("#8a5aa0"))
 		var lv := up(m.id)
@@ -484,10 +506,10 @@ func draw_shop() -> void:
 			var ci := int(str(m.id).substr(3))
 			spr(tex_var[vkey(ci, -1, 0, int(t * 5.0) % 4 if lv > 0 else 0)], r.position + Vector2(36, 34), 1.6, Color.WHITE if lv > 0 else Color(0.4, 0.4, 0.5))
 			tx = 70.0
-		txt(r.position + Vector2(tx, 28), m.name, 18, C_TEXT, 0, -1, 2)
-		txt(r.position + Vector2(tx, 48), m.desc, 13, C_DIM)
+		txt(r.position + Vector2(tx, 22), m.name, 17, C_TEXT, 0, -1, 2)
+		txt(r.position + Vector2(tx, 40), m.desc, 13, C_DIM)
 		for k in m.max:
-			draw_rect(Rect2(r.position.x + tx + k * 20, r.position.y + 56, 14, 10), C_BLUE if k < lv else Color(1, 1, 1, 0.1))
+			draw_rect(Rect2(r.position.x + tx + k * 20, r.position.y + 47, 14, 8), C_BLUE if k < lv else Color(1, 1, 1, 0.1))
 		if lv >= m.max:
 			txt(Vector2(r.end.x - 150, r.position.y + 44), "TAMAM", 16, C_GREEN, 1, 130)
 		else:

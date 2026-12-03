@@ -4,52 +4,49 @@ HURDA HATTI — slot makineli robot arena roguelite'ı
 1. Godot 4.7 ile project.godot dosyasını aç (Import) ve F5'e bas.
    Komut satırından: Godot_v4.7.2-stable_win64.exe --path "bu klasör"
 
+YOLCULUK (v4: Tren)
+- Hurda treninle 3 bölge: Hurdalık → Döküm Fabrikası → Buzul Deposu. Her bölge dallanan
+  bir demiryolu haritası (7 sütun + lord). Sıradaki istasyonu sen seçersin:
+  SAVAŞ · ELİT (zor, ödülü vagon) · PAZAR (alışveriş yalnızca burada) · OLAY ·
+  MADEN (hurda / robot / vagon enkazı) · TAMİR (lokomotif onarımı ya da +2 Sv) · LORD.
+- HURDA LORDLARI: Paslı Baron (Hurdalık), Erimiş Kral (Döküm: lav döker, yarı canda erimiş
+  kalkan, kalkan dururken sersemlemez), Pas Kraliçesi (Buzul). Lord en fazla 2 kez denenir.
+  Üçüncü lordu yen = zafer.
+- VAGONLAR (16): elit/lord savaşlarından sonra 3'ten 1; kural bozan parçalar (Kömür, Zırhlı,
+  Tesla, Kumarhane, Top, Yedek Lokomotif...). Arenada lokomotifin arkasında görünürler.
+- MAKİNİST: savaşta BUHAR dolar. 1 Buhar Patlaması (40) · 2 Hurda Yağmuru (60) ·
+  3 Acil Tamir (50). Nişan alırken zaman yavaşlar; sağ tık / Esc iptal.
+
 TEMEL OYUN
 - Kolu çek (ya da ÇEVİR): 3x3 makinede 8 hat var. Aynı 3 sembol = o sınıftan robot.
 - TEKME: bir sütunu aşağı kaydır. TOPLA: robotlar makineden rafa uçar.
 - Raftan sahaya sürükle (sağ tık = hızlı yerleştir). E = EMME MODU: açıkken robotu robotun üstüne bırak = EM
   (kapalıyken yer değiştirir). KİLİT ve RAFTAKİLERİ EM düğmeleri sahanın altında.
 - ARENA: savaş başlayınca düşman ordusu sağ yarıya iner, iki ordu çarpışır. Robotların
-  hepsi düşerse reaktör hasar alır (en fazla %45), koşu sürer. Reaktör 0 = koşu biter.
-  Son dalga (20) en fazla 3 kez denenir.
-  45 sn sonra AŞIRI ISINMA (hasar her 10 sn'de ×1.5).
-- EMME SEVİYESİ: Sv.1-10, her seviye +%6 güç. Sv.3'te TERFİ: 2 dal ya da HİBRİT
+  hepsi düşerse lokomotif hasar alır (en fazla %50). Lokomotif 0 = koşu biter.
+  Kazanılan her savaş lokomotifi %10 onarır. 45 sn sonra AŞIRI ISINMA.
+- EMME SEVİYESİ: Sv.1-10. Sv.3'te TERFİ: 2 dal ya da HİBRİT
   (en çok emdiğin yabancı sınıftan aşı, ör. Tesla emen Kalkan → Şoklu Kalkan).
   Sv.7'de son form (daha güçlü yetenek, ikinci özellik).
-- YETENEK: enerji barı dolunca otomatik kullanılır. 18 farklı yetenek.
-- 6 sınıf, 5 nadirlik, 18 çip.
+- YETENEK: robotun enerji barı dolunca otomatik kullanılır.
 - MARKALAR (5): sahada aynı markadan 2/4/6 robot olunca kademe kuralları açılır.
-  Demir Yumruk (dayanıklılık), Volt Atölyesi (elektrik), Kuzgun İşleri (suikast),
-  Pas Kardeşleri (hurda/ekonomi), Yeşil Çark (destek). Kurallar marka panelinin ipucunda.
+  Demir Yumruk, Volt Atölyesi, Kuzgun İşleri, Pas Kardeşleri, Yeşil Çark.
+- TEHLİKE 0-5: kazandıkça açılır. Atölye: çekirdeklerle kalıcı geliştirmeler
+  (Buhar Kazanı, Usta Makinist dahil). KODEKS: düşmanlar ve vagonlar.
 
-DERİNLİK
-- PAZAR: her dalga 4 teklif (sınıf güçlendirmeleri, Cila, Eğitim Çipi, mayınlar, reaktör...).
-- OLAYLAR: 2, 4, 7, 11, 16. dalgalardan sonra seçim yapacağın rastgele olaylar.
-- 3 SEKTÖR: Hurdalık, Döküm Fabrikası (lav patlamaları), Buzul Deposu (yavaşlık, kar).
-- TEHLİKE 0-5: kazandıkça açılır, düşmanlar güçlenir, çekirdek ödülü artar.
-- Yeni düşmanlar: Kaynakçı (düşman onarır), Bölünen (ölünce ikiye ayrılır).
-- Elit özellikleri: Hızlı, Zırhlı, Yenilenen, Kalkanlı.
-- Atölye: çekirdeklerle kalıcı geliştirmeler. İlk koşuda adım adım rehber.
-
-KISAYOLLAR: Boşluk çevir/topla/durdur · 1-2-3 tekme · E emme modu · Enter savaş · F hız · M ses · Esc menü
+KISAYOLLAR: Boşluk çevir/topla/durdur · 1-2-3 tekme (hazırlık) / yetenek (savaş) · E emme modu · Enter savaş · F hız · M ses · Esc menü
 
 TEST: --path . -- --autotest  (bot oynar, dalga sonuçlarını konsola yazar)
 Yazı tipi: Pixelify Sans (SIL Open Font License, fonts/OFL.txt)
 Eski deneme _eski klasöründe duruyor (Godot onu yok sayar).
 
-YENİ (son güncelleme)
-- 3 yeni dost sınıf: Topçu (havan), Mühendis (taret/mayın), Dron Ustası (dronlar). Atölye'den lisansla açılır.
-- KADRO: Yeni koşu ekranında makineye girecek 6 sınıfı seç.
-- 8 yeni düşman: Sinsi, Bozucu, Koçbaşı, Sıçrayan, Kalkan Jeneratörü, Kovan, Magma Yürüyen (Döküm), Buz Yürüyen (Buzul).
-- Temalı dalgalar, boss öfke aşaması, yeni düşmanlar için YENİ uyarısı, ana menüde KODEKS.
-
 KOD YAPISI
 - game.gd sadece giriş noktası (_ready/_process). Asıl kod kod/ klasöründe.
 - Dosyalar bir kalıtım zinciri: her biri bir alttakini extends eder. Üstteki
   dosya alttakilerin tüm değişken ve fonksiyonlarını kullanabilir, tersi olmaz.
-  veri → durum → ses → gorsel → robotlar → makine → pazar → kosu →
-  savas_temel → yetenekler → savas → cizim_saha → cizim_hud → cizim_ekran →
-  girdi → otomatik → game
+  veri → durum → ses → gorsel → robotlar → makine → pazar → harita → kosu →
+  savas_temel → yetenekler → makinist → savas → cizim_saha → cizim_hud →
+  cizim_harita → cizim_ekran → girdi → otomatik → game
 - Yeni bir fonksiyon, onu çağıran en alttaki dosyaya ya da daha altına konmalı.
 - kod/sprites.gd: piksel sanat üreticisi (ayrı, bağımsız script).
 - _eski/araclar: geçmişte kullanılmış tek seferlik yama scriptleri.
@@ -69,6 +66,10 @@ TESTLER
 - Godot --headless --path . -- --brandtest → her marka × 2/4/6 robot savaşı; kuralların
   tetiklenme sayıları.
 - Godot --headless --path . -- --absorbtest → emme akışı senaryoları (10 kontrol).
+- Godot --headless --path . -- --maptest → 500 harita: ulaşılabilirlik, pazar/tamir garantisi.
+- Godot --headless --path . -- --abilitytest → 3 Makinist yeteneği gerçek savaşta.
+- Godot --headless --path . -- --wagontest → 16 vagonun her birinin kuralı tetikleniyor mu.
+- Godot --path . -- --shots=<klasör> → menüden lord savaşına 19 ekran görüntüsü.
 - bash araclar/cakisma_kontrol.sh → kalıtım zincirinde aynı isimli fonksiyon var mı
   (üstteki alttakini sessizce ezer!).
 - bash araclar/test_kopyasi.sh <klasör> [dosyalar] → testleri, belirtilen dosyaların

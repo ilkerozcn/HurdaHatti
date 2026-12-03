@@ -68,6 +68,21 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
+		if a == "--wagontest":
+			wagon_test()
+			state = "menu"
+			get_tree().quit()
+			return
+		if a == "--abilitytest":
+			ability_test()
+			state = "menu"
+			get_tree().quit()
+			return
+		if a == "--maptest":
+			map_test()
+			state = "menu"
+			get_tree().quit()
+			return
 		if a == "--brandtest":
 			brand_test()
 			state = "menu"
@@ -148,8 +163,9 @@ func _process(delta: float) -> void:
 			hitstop -= delta
 			fdt = delta * 0.15
 		else:
+			var sdt := delta * (0.3 if aiming >= 0 else 1.0)   # nişan alırken zaman yavaşlar
 			for i in speed:
-				sim(delta)
+				sim(sdt)
 				if state != "battle":
 					break
 			fdt = delta * speed
@@ -162,6 +178,7 @@ func _process(delta: float) -> void:
 	line_reveal += delta
 	wave_intro -= delta
 	fade = maxf(0.0, fade - delta * 2.5)
+	map_anim = maxf(0.0, map_anim - delta)
 	reactor_flash = maxf(0.0, reactor_flash - delta)
 	shake = maxf(0.0, shake - delta * 25.0)
 	aberr = maxf(0.0, aberr - delta * 3.0)
@@ -197,9 +214,11 @@ func upd_ambient(delta: float) -> void:
 			d.p.y = FIELD.end.y
 	if state == "battle" and modal == "":
 		smoke_t -= delta
-		if smoke_t <= 0.0 and reactor_hp / reactor_max < 0.35:
-			smoke_t = 0.12
-			fx.append({"k": "smoke", "p": REACTOR + Vector2(rng.randf_range(-20, 20), -18), "v": Vector2(rng.randf_range(-12, 12), -42), "t": 1.3, "t0": 1.3, "sz": rng.randf_range(4.0, 8.0), "col": Color.GRAY})
+		if smoke_t <= 0.0:
+			# baca dumanı: lokomotif hasarlıyken koyu ve yoğun
+			var hurt := reactor_hp / reactor_max < 0.35
+			smoke_t = 0.12 if hurt else 0.45
+			fx.append({"k": "smoke", "p": LOCO_STACK + Vector2(rng.randf_range(-4, 4), 0), "v": Vector2(rng.randf_range(-14, -4), -40), "t": 1.6, "t0": 1.6, "sz": rng.randf_range(4.0, 8.0), "col": Color(0.25, 0.22, 0.22) if hurt else Color(0.85, 0.85, 0.9, 0.7)})
 
 
 func upd_ui_fx(delta: float) -> void:

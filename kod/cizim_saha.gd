@@ -12,10 +12,10 @@ func _draw_glow() -> void:
 	var pulse := 0.5 + 0.5 * sin(t * 3.0)
 	var low := reactor_hp / reactor_max < 0.35
 	if low:
-		gl(REACTOR + o, 150.0, Color(1.0, 0.15, 0.1, 0.25 + 0.2 * sin(t * 8.0)))
+		gl(REACTOR + o, 90.0, Color(1.0, 0.15, 0.1, 0.25 + 0.2 * sin(t * 8.0)))
 	else:
-		gl(REACTOR + o, 130.0 + pulse * 14.0, Color(0.2, 0.6, 1.0, 0.32))
-	gl(REACTOR + o, 40.0, Color(0.6, 0.95, 1.0, 0.5))
+		gl(REACTOR + o, 70.0 + pulse * 10.0, Color(0.2, 0.6, 1.0, 0.28))
+	gl(REACTOR + o, 26.0, Color(0.6, 0.95, 1.0, 0.5))
 	if reactor_flash > 0.0:
 		gl(REACTOR + o, 100.0, Color(1.0, 0.3, 0.2, 0.7))
 	for s_ in shots:
@@ -147,6 +147,16 @@ func draw_field() -> void:
 		var zp: Vector2 = z.p + foot * 0.7
 		ellipse(zp, z.r, z.r * 0.35, Color(z.col, 0.2 * za + 0.06 * sin(t * 12.0 + z.p.x)))
 		ellipse(zp, z.r * 0.6, z.r * 0.2, Color(z.col.lightened(0.3), 0.25 * za))
+		if z.side == "robot":
+			# düşman alanı (lav vb.): robotlara zarar verdiğini belli eden parlak kenar
+			ellipse(zp, z.r, z.r * 0.35, Color(z.col.lightened(0.2), 0.55 * za + 0.2 * sin(t * 9.0 + z.p.y)), false, 2.0)
+		if z.get("rain", false):
+			# hurda yağmuru: gökten düşen parçalar
+			for k in 10:
+				var fx_: float = z.p.x + sin(k * 12.9 + z.p.x) * z.r * 0.9
+				var fy := fmod(t * 420.0 + k * 53.0, 180.0)
+				var pp := Vector2(fx_, zp.y - 180.0 + fy)
+				draw_rect(Rect2(pp, Vector2(4, 6)), Color("#7a5a40") if k % 2 == 0 else Color("#a9b3cc"))
 	for m in minions:
 		if m.kind == "turret":
 			ellipse(m.p + Vector2(0, 8), 14, 4, Color(0, 0, 0, 0.4))
@@ -158,6 +168,7 @@ func draw_field() -> void:
 			var lf: float = clampf(m.life / 15.0, 0.0, 1.0)
 			draw_rect(Rect2(m.p + Vector2(-12, 12), Vector2(24 * lf, 2)), Color("#f0d24a"))
 	draw_reactor()
+	draw_aim()
 	# menzil göstergesi
 	var hov = robot_under(mouse) if not dragging else drag
 	if hov != null and hov.loc == "field" and t >= hov.born:
@@ -284,26 +295,116 @@ func draw_field() -> void:
 			var need: int = BRAND_NEED[k]
 			draw_rect(Rect2(br.end.x - 36 + k * 11, br.position.y + 5, 8, 8), BRANDS[i][1] if n >= need else Color(1, 1, 1, 0.15))
 		add_tip(br, brand_tip(i))
+	draw_wagon_row(Vector2(FIELD.position.x + 8, by + BRANDS.size() * 22 + 2))
 	if state == "prep":
-		draw_preview()
+		if node_is_battle(stop_kind):
+			draw_preview()
 
 
 func draw_reactor() -> void:
+	# LOKOMOTİF: ufuktaki raylarda duran hurda treni; kazan çekirdeği eski reaktör
 	var low := reactor_hp / reactor_max < 0.35
-	ellipse(REACTOR + Vector2(0, 30), 50, 14, Color(0, 0, 0, 0.45))
-	for i in 3:
+	var ry := GROUND_Y - 2.0
+	var ink := Color("#16121f")
+	# raylar ve traversler
+	var sx := FIELD.position.x
+	while sx < FIELD.end.x:
+		draw_rect(Rect2(sx, ry - 1, 12, 5), Color("#3a2a22"))
+		sx += 22.0
+	draw_line(Vector2(FIELD.position.x, ry), Vector2(FIELD.end.x, ry), Color("#6a6f7c"), 2.0)
+	draw_line(Vector2(FIELD.position.x, ry - 1), Vector2(FIELD.end.x, ry - 1), Color("#b8bfcc", 0.6), 1.0)
+	# vagonlar (lokomotifin arkasında, en fazla 3 tane görünür)
+	var ws: Array = []
+	for v in VAGONS:
+		if has_w(v.id):
+			ws.append(v)
+	for i in mini(3, ws.size()):
+		var x1 := LOCO_X - 6.0 - i * 58.0
+		draw_car(Rect2(x1 - 52.0, ry - 46.0, 52.0, 34.0), ws[i])
+		draw_line(Vector2(x1, ry - 16), Vector2(x1 + 6, ry - 16), ink, 3.0)
+	if ws.size() > 3:
+		var bp := Vector2(LOCO_X - 6.0 - 3 * 58.0 + 26.0, ry - 58.0)
+		draw_circle(bp, 11, ink)
+		draw_circle(bp, 9, C_GOLD)
+		txt(bp + Vector2(-11, 4), "+%d" % (ws.size() - 3), 11, ink, 1, 22)
+	# tekerlekler + biyel kolu
+	var wy := ry - 9.0
+	var spin := t * 1.5 if state == "battle" else 0.0
+	for wx in [632.0, 658.0, 704.0, 730.0]:
+		draw_circle(Vector2(wx, wy), 9, ink)
+		draw_circle(Vector2(wx, wy), 7, Color("#5a5f6c"))
+		for k in 3:
+			var a := spin + k * PI / 3.0
+			draw_line(Vector2(wx, wy) - Vector2(cos(a), sin(a)) * 6.0, Vector2(wx, wy) + Vector2(cos(a), sin(a)) * 6.0, ink, 1.5)
+		draw_circle(Vector2(wx, wy), 2, C_GOLD)
+	var rod := Vector2(cos(spin), sin(spin)) * 4.0
+	draw_line(Vector2(704, wy) + rod, Vector2(730, wy) + rod, Color("#a9b3cc"), 3.0)
+	# şasi
+	draw_rect(Rect2(LOCO_X - 2, ry - 30, 164, 14), ink)
+	draw_rect(Rect2(LOCO_X, ry - 28, 160, 10), Color("#2e2832"))
+	draw_rect(Rect2(LOCO_X, ry - 24, 160, 2), Color("#b0402a"))
+	# kabin (arkada)
+	draw_rect(Rect2(LOCO_X - 2, 212, 50, 60), ink)
+	draw_rect(Rect2(LOCO_X, 214, 46, 56), Color("#6a3e2a"))
+	draw_rect(Rect2(LOCO_X, 214, 46, 5), Color("#8e5a3a"))
+	draw_rect(Rect2(LOCO_X - 7, 206, 60, 9), ink)
+	draw_rect(Rect2(LOCO_X - 5, 207, 56, 6), Color("#3a2e36"))
+	var win_c := Color("#ffd27a") if not low else Color(1.0, 0.35, 0.25, 0.7 + 0.3 * sin(t * 10.0))
+	draw_rect(Rect2(LOCO_X + 9, 224, 26, 18), ink)
+	draw_rect(Rect2(LOCO_X + 11, 226, 22, 14), win_c)
+	# kazan gövdesi
+	draw_rect(Rect2(654, 234, 108, 40), ink)
+	draw_rect(Rect2(656, 236, 104, 36), Color("#4a5262"))
+	draw_rect(Rect2(656, 236, 104, 6), Color("#6e7a8e"))
+	draw_rect(Rect2(656, 264, 104, 8), Color("#353b48"))
+	for bx in [672.0, 716.0, 742.0]:
+		draw_rect(Rect2(bx, 236, 4, 36), Color("#2a2f3a"))
+	draw_circle(Vector2(762, 254), 20, ink)
+	draw_circle(Vector2(762, 254), 18, Color("#2a2f3a"))
+	draw_circle(Vector2(762, 254), 9, Color("#3a404e"))
+	# baca, far, tampon
+	draw_rect(Rect2(734, 204, 18, 34), ink)
+	draw_rect(Rect2(736, 206, 14, 32), Color("#3a3440"))
+	draw_rect(Rect2(730, 198, 26, 9), ink)
+	draw_rect(Rect2(732, 199, 22, 6), Color("#5a5262"))
+	draw_circle(Vector2(774, 238), 6, ink)
+	draw_circle(Vector2(774, 238), 4, Color("#fff2b0") if fmod(t, 2.0) > 0.15 else Color("#a08a40"))
+	draw_colored_polygon(PackedVector2Array([Vector2(770, ry - 28), Vector2(794, ry - 2), Vector2(770, ry - 2)]), ink)
+	draw_colored_polygon(PackedVector2Array([Vector2(771, ry - 24), Vector2(789, ry - 4), Vector2(771, ry - 4)]), Color("#b0402a"))
+	# kazan çekirdeği (eski reaktör) + koruyucu halkalar
+	for i in 2:
 		var a := t * (1.1 + i * 0.5) * (1.0 if i % 2 == 0 else -1.0) + i
-		var rr := 40.0 + i * 7.0
-		var col := Color(0.4, 0.85, 1.0, 0.55 - i * 0.13) if not low else Color(1.0, 0.35, 0.3, 0.6 - i * 0.13)
+		var col := Color(0.4, 0.85, 1.0, 0.5 - i * 0.15) if not low else Color(1.0, 0.35, 0.3, 0.6 - i * 0.15)
 		for k in 3:
 			var a0 := a + k * TAU / 3.0
-			draw_arc(REACTOR, rr, a0, a0 + 0.75, 10, col, 2.0)
-	spr(tex_reactor, REACTOR, 4.0, Color(3, 3, 3) if reactor_flash > 0.0 else Color.WHITE)
+			draw_arc(REACTOR, 22.0 + i * 5.0, a0, a0 + 0.75, 8, col, 2.0)
+	spr(tex_reactor, REACTOR, 2.0, Color(3, 3, 3) if reactor_flash > 0.0 else Color.WHITE)
 	if reactor_flash > 0.0:
-		spr(tex_reactor, REACTOR, 4.0, Color(1, 0.4, 0.4, 0.6))
+		spr(tex_reactor, REACTOR, 2.0, Color(1, 0.4, 0.4, 0.6))
+	# can çubuğu (lokomotifin üstünde)
 	var fr := clampf(reactor_hp / reactor_max, 0.0, 1.0)
-	draw_arc(REACTOR, 34, -PI * 0.5, -PI * 0.5 + TAU * fr, 32, Color(C_GREEN if fr > 0.35 else C_RED, 0.8), 3.0)
-	add_tip(Rect2(REACTOR - Vector2(32, 32), Vector2(64, 64)), "REAKTÖR %d/%d\nSenin canın. Savaş kaybedilirse kalan düşmanlar kadar hasar alır. Sıfırlanırsa koşu biter." % [reactor_hp, reactor_max])
+	var hb := Rect2(LOCO_X, 186, 150, 7)
+	draw_rect(hb.grow(1.0), ink)
+	draw_rect(hb, Color("#3a1a1a"))
+	draw_rect(Rect2(hb.position, Vector2(hb.size.x * fr, hb.size.y)), C_GREEN if fr > 0.35 else C_RED)
+	txt(Vector2(hb.position.x, hb.position.y - 3), "LOKOMOTİF %d/%d" % [reactor_hp, reactor_max], 11, C_TEXT, 0, -1, 2)
+	add_tip(Rect2(LOCO_X - 8, 180, 190, 120), "LOKOMOTİF %d/%d\nSenin canın. Savaş kaybedilirse kalan düşmanlar kadar hasar alır. Sıfırlanırsa koşu biter." % [reactor_hp, reactor_max])
+
+
+func draw_car(rc: Rect2, v: Dictionary) -> void:
+	# arenadaki vagon: rengi vagonun rengi, üstüne gelince kuralı
+	var ink := Color("#16121f")
+	var col: Color = v.col
+	draw_rect(rc.grow(2.0), ink)
+	draw_rect(rc, col.darkened(0.25))
+	draw_rect(Rect2(rc.position, Vector2(rc.size.x, 6)), col.lightened(0.25))
+	draw_rect(Rect2(rc.position + Vector2(6, 11), Vector2(rc.size.x - 12, 12)), col.darkened(0.5))
+	for wx in [0.25, 0.75]:
+		var c := Vector2(rc.position.x + rc.size.x * wx, rc.end.y + 6)
+		draw_circle(c, 7, ink)
+		draw_circle(c, 5, Color("#5a5f6c"))
+		draw_circle(c, 1.5, C_GOLD)
+	add_tip(rc, "%s\n%s" % [v.name, v.desc])
 
 
 func draw_preview() -> void:
@@ -384,6 +485,82 @@ func brand_emblem(c: Vector2, i: int, alpha := 1.0) -> void:
 		4:  # yaprak/çark
 			draw_line(c + Vector2(-2, 2), c + Vector2(2, -3), ic, 1.0)
 			draw_line(c + Vector2(-2, -3), c + Vector2(2, 2), ic, 1.0)
+
+
+func draw_wagon_icon(p: Vector2, id: String, sc := 1.0) -> void:
+	# küçük vagon: gövde markanın rengi, tekerlekler
+	var col: Color = Color("#8a6a4a")
+	for v in VAGONS:
+		if v.id == id:
+			col = v.col
+	var w := 22.0 * sc
+	var h := 12.0 * sc
+	draw_rect(Rect2(p - Vector2(w * 0.5, h), Vector2(w, h)), Color("#16121f"))
+	draw_rect(Rect2(p - Vector2(w * 0.5 - sc, h - sc), Vector2(w - 2 * sc, h - 2 * sc)), col.darkened(0.15))
+	draw_rect(Rect2(p - Vector2(w * 0.5 - sc, h - sc), Vector2(w - 2 * sc, 3 * sc)), col.lightened(0.3))
+	for wx in [-0.28, 0.28]:
+		draw_circle(p + Vector2(w * wx, sc), 3.0 * sc, Color("#16121f"))
+		draw_circle(p + Vector2(w * wx, sc), 1.2 * sc, Color("#a9b3cc"))
+
+
+func draw_wagon_row(p: Vector2) -> void:
+	# takılı vagonlar sırayla; üstüne gelince kuralı
+	var x := p.x
+	for v in VAGONS:
+		if has_w(v.id):
+			draw_wagon_icon(Vector2(x + 13, p.y + 14), v.id, 1.0)
+			add_tip(Rect2(x, p.y, 26, 18), "%s\n%s" % [v.name, v.desc])
+			x += 28
+
+
+func draw_ability_bar(area: Rect2) -> void:
+	# savaşta raf yerine makinist paneli: buhar göstergesi + 3 yetenek
+	var mr := Rect2(area.position.x + 12, area.position.y + 14, 290, 24)
+	txt(Vector2(mr.position.x, mr.position.y - 2), "MAKİNİST · BUHAR", 12, Color("#cfe6ff"), 0, -1, 2)
+	draw_rect(Rect2(mr.position + Vector2(0, 6), mr.size), Color("#0e1a26"))
+	var k := clampf(steam / STEAM_MAX, 0.0, 1.0)
+	draw_rect(Rect2(mr.position + Vector2(0, 6), Vector2(mr.size.x * k, mr.size.y)), Color("#7fc4ff").lerp(Color.WHITE, 0.2 + 0.2 * sin(t * 6.0)))
+	for i in ABILITIES.size():
+		var cx := mr.position.x + mr.size.x * float(ab_cost(i)) / STEAM_MAX
+		draw_rect(Rect2(cx - 1, mr.position.y + 6, 2, mr.size.y), Color(ABILITIES[i].col, 0.9))
+	draw_rect(Rect2(mr.position + Vector2(0, 6), mr.size), Color.BLACK, false, 2.0)
+	txt(Vector2(mr.position.x, mr.position.y + 25), "%d / %d" % [steam, STEAM_MAX], 13, C_TEXT, 1, mr.size.x, 2)
+	txt(Vector2(mr.position.x, mr.end.y + 34), "Zamanla ve öldürdükçe dolar · kısayol 1-2-3", 11, C_DIM)
+	for i in ABILITIES.size():
+		var ab: Dictionary = ABILITIES[i]
+		var br := Rect2(area.position.x + 320 + i * 176, area.position.y + 8, 168, 86)
+		var ready := ab_ready(i)
+		var on := aiming == i
+		var hov := br.has_point(mouse) and modal == ""
+		var bg: Color = ab.col.darkened(0.55 if ready else 0.8)
+		draw_rect(br, bg)
+		draw_rect(Rect2(br.position, Vector2(br.size.x, 4)), ab.col if ready else ab.col.darkened(0.5))
+		draw_rect(br, C_GOLD if on else (ab.col.lightened(0.2) if hov and ready else Color.BLACK), false, 3.0 if on else 2.0)
+		if ready and not on:
+			draw_rect(br.grow(2 + sin(t * 6.0 + i)), Color(ab.col, 0.35), false, 2.0)
+		txt(Vector2(br.position.x + 8, br.position.y + 24), "%d" % (i + 1), 16, C_DIM, 0, -1, 2)
+		txt(Vector2(br.position.x, br.position.y + 36), ab.name, 15, C_TEXT if ready else C_DIM, 1, br.size.x, 2)
+		txt(Vector2(br.position.x, br.position.y + 58), "%d buhar" % ab_cost(i), 13, Color("#cfe6ff") if ready else C_DIM, 1, br.size.x)
+		txt(Vector2(br.position.x, br.position.y + 76), ("HEDEF SEÇ" if on else ("Tıkla" if ready else "")), 11, C_GOLD if on else C_DIM, 1, br.size.x)
+		hits.append({"r": br, "id": "ab:%d" % i, "en": modal == ""})
+		if hov:
+			tip = "%s (%d buhar, kısayol %d)\n%s" % [ab.name, ab_cost(i), i + 1, ab.desc]
+
+
+func draw_aim() -> void:
+	# nişan: farenin altında yere yatık hedef halkası
+	if aiming < 0 or state != "battle":
+		return
+	var ab: Dictionary = ABILITIES[aiming]
+	draw_rect(FIELD, Color(0.3, 0.6, 1.0, 0.06))
+	if FIELD.has_point(mouse):
+		var rr: float = ab.r
+		var p := mouse + Vector2(0, ROBOT_FOOT * 0.7)
+		ellipse(p, rr, rr * 0.4, Color(ab.col, 0.18))
+		ellipse(p, rr, rr * 0.4, Color(ab.col, 0.9), false, 2.0)
+		draw_line(mouse + Vector2(-10, 0), mouse + Vector2(10, 0), ab.col, 2.0)
+		draw_line(mouse + Vector2(0, -10), mouse + Vector2(0, 10), ab.col, 2.0)
+	txt(Vector2(FIELD.position.x, FIELD.position.y + 30), "%s: hedefi seç  ·  sağ tık / Esc: iptal" % ab.name, 16, C_GOLD, 1, FIELD.size.x, 3)
 
 
 func draw_lock_icon(p: Vector2, alpha := 1.0) -> void:
@@ -580,7 +757,9 @@ func draw_enemy(e: Dictionary) -> void:
 func draw_bench() -> void:
 	var area := Rect2(418, 610, 856, 102)
 	panel(area, Color("#171a26"), C_EDGE)
-	txt(Vector2(424, 628 - 12), "", 1)
+	if state == "battle":
+		draw_ability_bar(area)
+		return
 	for i in 8:
 		var r := slot_rect(i)
 		if i >= bench_cap:
@@ -596,12 +775,12 @@ func draw_bench() -> void:
 			draw_robot(rb, robot_screen_pos(rb) + Vector2(0, -2), 2.0, 1.0, false)
 			var sr := slot_rect(rb.slot)
 			txt(Vector2(sr.position.x, sr.end.y - 6), CLS[rb.cls].name, 11, rar_color(rb.rar), 1, sr.size.x, 2)
-	if state == "prep":
+	if state == "prep" and stop_kind == "shop":
 		var unsold := 0
 		for o in shop_offers:
 			if not o.sold:
 				unsold += 1
-		button("market", Rect2(1076, 622, 90, 78), "PAZAR", modal == "" and applying == null, Color("#2f7a5a"), 17, "Eşya al: sınıf güçlendirmeleri, robot geliştirmeleri, reaktör onarımı... Her dalga yenilenir.")
+		button("market", Rect2(1076, 622, 90, 78), "PAZAR", modal == "" and applying == null, Color("#2f7a5a"), 17, "Eşya al: sınıf güçlendirmeleri, robot geliştirmeleri, lokomotif onarımı... Her pazar istasyonunda yeni teklifler.")
 		if not shop_seen and unsold > 0:
 			var bx := Rect2(1136, 616, 36, 16)
 			draw_rect(bx, C_RED)

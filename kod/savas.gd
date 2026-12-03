@@ -1,4 +1,4 @@
-extends "res://kod/yetenekler.gd"
+extends "res://kod/makinist.gd"
 # =====================================================================
 #  HURDA HATTI — SAVAŞ
 #  Savaş simülasyonu ve robot yapay zekâsı.
@@ -7,6 +7,7 @@ extends "res://kod/yetenekler.gd"
 # ================================================================ BATTLE
 func sim(dt: float) -> void:
 	wave_time += dt
+	upd_steam(dt)
 	if not queue.is_empty():
 		deploy_army()
 	if wave_time > OVERTIME_AT:
@@ -66,6 +67,22 @@ func sim(dt: float) -> void:
 	upd_shots(dt)
 	if sector == 1:
 		upd_vents(dt)
+	if has_w("cannon"):
+		# Top Vagonu: tren 3 sn'de bir en kalabalık gruba top atar
+		cannon_cd -= dt
+		if cannon_cd <= 0.0:
+			cannon_cd = 3.0
+			var ct = cluster_target(REACTOR, 3000.0)
+			if ct != null:
+				var cp: Vector2 = ct.pos
+				fx.append({"k": "ring", "p": cp, "r": 70.0, "t": 0.4, "t0": 0.4, "col": Color("#ff9a3c")})
+				fx.append({"k": "laser", "a": REACTOR + Vector2(20, -30), "b": cp, "t": 0.15, "t0": 0.15, "col": Color("#ffd447"), "w": 3.0})
+				for e in enemies:
+					if not e.dead and e.pos.distance_to(cp) <= 70.0:
+						deal(e, 20.0 + 8.0 * wave, false, null)
+				shake = maxf(shake, 3.0)
+				sfx("boom")
+				wagon_hit("cannon")
 	if chips.has("turret"):
 		turret_cd -= dt
 		if turret_cd <= 0.0:

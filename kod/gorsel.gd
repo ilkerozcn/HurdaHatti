@@ -183,7 +183,7 @@ func build_textures() -> void:
 	for k in ["barrel", "crate", "tires", "girder", "drone", "drone_big", "turret"]:
 		tex_props[k] = ImageTexture.create_from_image(pen.prop(k))
 	for k in EN.keys():
-		var im2: Image = pen.enemy(k)
+		var im2: Image = lava_tint(pen.enemy("dev")) if k == "king" else pen.enemy(k)
 		tex_enemy[k] = ImageTexture.create_from_image(im2)
 		tex_enemy_walk[k] = ImageTexture.create_from_image(SP.walk_frame(im2))
 		tex_enemy_w[k] = ImageTexture.create_from_image(SP.white(im2))
@@ -351,3 +351,24 @@ func make_floor(w: int, h: int, seed_: int, pal: Array) -> ImageTexture:
 				if X >= 0 and Y >= 0 and X < w and Y < h and xx * xx + yy * yy <= rr * rr and g.randf() < 0.7:
 					img.set_pixel(X, Y, img.get_pixel(X, Y).lerp(col, 0.5))
 	return ImageTexture.create_from_image(img)
+
+
+func lava_tint(src: Image) -> Image:
+	# Erimiş Kral: Hurda Dev'in renklerini parlaklığına göre lav rampasına eşle
+	var im: Image = src.duplicate()
+	var ramp: Array = [Color("#2a0a06"), Color("#6a1a08"), Color("#c0400e"), Color("#ff8a1a"), Color("#ffd447")]
+	for y in im.get_height():
+		for x in im.get_width():
+			var c: Color = im.get_pixel(x, y)
+			if c.a < 0.05:
+				continue
+			var l: float = c.get_luminance()
+			var k: float = clampf(l * 1.3, 0.0, 0.999) * (ramp.size() - 1)
+			var i: int = int(k)
+			im.set_pixel(x, y, Color((ramp[i] as Color).lerp(ramp[i + 1], k - i), c.a))
+	return im
+
+
+func tr_up(s: String) -> String:
+	# Türkçe büyük harf: to_upper() "i"yi "I" yapar, oysa "İ" olmalı
+	return s.replace("i", "İ").replace("ı", "I").to_upper()

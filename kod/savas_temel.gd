@@ -15,7 +15,7 @@ func deploy_army() -> void:
 	var back: Array = []
 	var bosses: Array = []
 	for en in queue:
-		if en.type == "dev" or en.type == "queen":
+		if EN[en.type].get("lord", false):
 			bosses.append(en)
 		elif float(EN[en.type].range) >= 100.0:
 			back.append(en)
@@ -51,12 +51,12 @@ func place_one(en: Dictionary, p: Vector2) -> void:
 func spawn_enemy(entry: Dictionary, at = null, jitter := true) -> void:
 	var tp: String = entry.type
 	var d: Dictionary = EN[tp]
-	var boss := tp == "dev" or tp == "queen"
+	var boss: bool = EN[tp].get("lord", false)
 	var dang := 1.0 + 0.15 * danger
 	var hm: float = hp_mult(wave) * dang * float(next_wave_mod.get("hp", 1.0)) * ARMY_HP
 	if sector == 1:
 		hm *= 1.1
-	var hp: float = d.hp * dang if boss else d.hp * hm
+	var hp: float = d.hp * dang * float(LORD_HP[clampi(region, 0, LORD_HP.size() - 1)]) if boss else d.hp * hm
 	var dmg: float = d.dmg * (1.0 + 0.11 * (wave - 1)) * (1.0 + 0.1 * danger) * (1.0 if boss else ARMY_DMG)
 	var reward: int = d.reward
 	var spd: float = d.spd * rng.randf_range(0.9, 1.1)
@@ -278,6 +278,8 @@ func hit_enemy(e: Dictionary, r: Dictionary, mult: float, proc: bool) -> void:
 		if o != null:
 			if r.brand == 1 and brand_lv(1) >= 2:
 				brand_hit("volt_sok")
+			if has_w("tesla"):
+				wagon_hit("tesla")
 			fx.append({"k": "bolt", "pts": PackedVector2Array([e.pos, o.pos]), "t": 0.14, "t0": 0.14, "col": C_GOLD})
 			hit_enemy(o, r, 0.6, false)
 
@@ -308,6 +310,7 @@ func deal(e: Dictionary, dmg: float, crit: bool, r, quiet := false) -> void:
 func kill(e: Dictionary, r) -> void:
 	e.dead = true
 	kills += 1
+	steam = minf(STEAM_MAX, steam + STEAM_KILL)
 	var g: int = e.reward + chip_count("bounty")
 	if r != null:
 		g += r.s.loot
@@ -319,6 +322,9 @@ func kill(e: Dictionary, r) -> void:
 		g = int(ceil(g * 1.25))
 	if next_wave_mod.has("gold"):
 		g *= 2
+	if has_w("loot"):
+		g = int(ceil(g * 1.5))
+		wagon_hit("loot")
 	gold += g
 	for i in mini(g, 5):
 		ui_fx.append({"k": "coin", "a": e.pos + shake_off + Vector2(rng.randf_range(-8, 8), -10), "b": Vector2(232, 23), "t": -i * 0.05, "dur": rng.randf_range(0.55, 0.8), "done": false})
@@ -336,7 +342,7 @@ func kill(e: Dictionary, r) -> void:
 		flash_white = 0.5
 		aberr = 1.2
 		sfx("boom")
-		show_banner("%s YIKILDI!" % EN[e.type].name.to_upper(), C_GOLD)
+		show_banner("%s YIKILDI!" % tr_up(EN[e.type].name), C_GOLD)
 	elif e.elite:
 		hitstop = maxf(hitstop, 0.06)
 		shake = maxf(shake, 4.0)
@@ -387,6 +393,19 @@ func upd_enemy(e: Dictionary, dt: float, alive_r: Array) -> void:
 				for i in 2:
 					spawn_enemy({"type": "bug", "elite": false}, e.pos)
 				add_ring(e.pos, Color("#c46a35"), 40.0)
+		"king":
+			# Erimiş Kral: kalkan dururken sersemletilemez; 6 sn'de bir robotların altına lav
+			if e.shield > 0.0:
+				e.stun_t = 0.0
+			e.spawn_cd -= dt
+			if e.spawn_cd <= 0.0:
+				e.spawn_cd = 6.0
+				var tg: Array = alive_r.filter(func(x): return x.alive)
+				tg.shuffle()
+				for i in mini(3, tg.size()):
+					zones.append({"p": tg[i].pos, "r": 42.0, "t": 4.0, "t0": 4.0, "dps": 10.0 + 2.2 * wave, "side": "robot", "src": null, "col": Color("#ff6a1a")})
+					fx.append({"k": "ring", "p": tg[i].pos, "r": 46.0, "t": 0.4, "t0": 0.4, "col": Color("#ff8a1a")})
+				sfx("boom")
 		"magma":
 			e.trail_cd -= dt
 			if e.trail_cd <= 0.0:
@@ -396,13 +415,19 @@ func upd_enemy(e: Dictionary, dt: float, alive_r: Array) -> void:
 		e.phase = 2
 		e.spd *= 1.35
 		e.aspd *= 1.3
-		show_banner("%s ÖFKELENDİ!" % EN[e.type].name.to_upper(), C_RED)
+		show_banner("%s ÖFKELENDİ!" % tr_up(EN[e.type].name), C_RED)
 		shake = 10.0
 		aberr = 1.0
 		sfx("boom")
 		if e.type == "dev":
 			for i in 3:
 				spawn_enemy({"type": "walker", "elite": true}, e.pos)
+		elif e.type == "king":
+			# erimiş kalkan + magma yürüyenler
+			e.shield = e.maxhp * 0.25
+			for i in 2:
+				spawn_enemy({"type": "magma", "elite": false}, e.pos)
+			fx.append({"k": "ring", "p": e.pos, "r": 90.0, "t": 0.6, "t0": 0.6, "col": Color("#ff8a1a")})
 		else:
 			for i in 2:
 				spawn_enemy({"type": "welder", "elite": false}, e.pos)
@@ -516,7 +541,7 @@ func enemy_attack(e: Dictionary, tgt, tpos: Vector2) -> void:
 		e.dead = true
 		boom(e.pos, 65.0, e.dmg)
 		return
-	if e.type == "dev":
+	if e.type == "dev" or e.type == "king":
 		boom(tpos, 80.0 if e.phase == 1 else 125.0, e.dmg)
 		shake = 7.0
 		return

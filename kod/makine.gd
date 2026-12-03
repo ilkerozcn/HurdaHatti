@@ -9,16 +9,20 @@ func spin_cost() -> int:
 	var base: int = SPIN_COSTS[mini(spins_used, SPIN_COSTS.size() - 1)] + 3 * (wave - 1)
 	if chips.has("cheap"):
 		base = int(round(base * 0.75))
+	if has_w("casino") and spins_used == 0:
+		return 0
 	return base
 
 
 func spins_total() -> int:
-	return spins_max + 2 * chip_count("spins") + spins_bonus
+	return spins_max + 2 * chip_count("spins") + spins_bonus + (2 if has_w("casino") else 0)
 
 
 func spin_block() -> String:
 	if state != "prep":
 		return "Savaş sürerken makine kilitli."
+	if stop_kind != "battle" and stop_kind != "elite" and stop_kind != "boss":
+		return "Bu istasyonda makine çalışmıyor. Savaş duraklarında çevirebilirsin."
 	if spins_used >= spins_total():
 		return "Bu dalganın çevirme hakları bitti."
 	if bench_free() <= 0:
@@ -55,6 +59,8 @@ func spin() -> void:
 	if reel == "pending" or reel == "spinning" or spin_block() != "":
 		return
 	var cost := spin_cost()
+	if cost == 0 and has_w("casino"):
+		wagon_hit("casino")
 	gold -= cost
 	last_cost = cost
 	spins_used += 1
@@ -267,6 +273,14 @@ func collect() -> void:
 		r.slot = first_free_slot()
 		robots.append(r)
 		best = maxi(best, rar)
+		if L.bline and has_w("brandw") and first_free_slot() >= 0:
+			# Marka Vagonu: marka hattından ikinci robot
+			var r2 := new_robot(L.cls, rar)
+			r2.brand = L.br
+			r2.slot = first_free_slot()
+			r2.born = t + 0.7
+			robots.append(r2)
+			wagon_hit("brandw")
 		var a := Vector2.ZERO
 		for p in LINES[L.i]:
 			a += REEL_O + Vector2(p.x * RCELL + RCELL * 0.5, p.y * RCELL + RCELL * 0.5)
@@ -283,7 +297,7 @@ func collect() -> void:
 		if best >= 3:
 			sfx("level")
 			flash_white = 0.35
-			show_banner("%s robot çıktı!" % RAR[best][0].to_upper(), RAR[best][1])
+			show_banner("%s robot çıktı!" % tr_up(RAR[best][0]), RAR[best][1])
 		if got < lines.size():
 			show_banner("Raf doldu, %d robot kayboldu." % (lines.size() - got), C_RED)
 	flash_lines = lines.duplicate()
