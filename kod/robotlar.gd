@@ -90,11 +90,11 @@ func first_free_slot() -> int:
 
 
 func cell_center(c: Vector2i) -> Vector2:
-	return GRID_O + Vector2(c.x * CELL + CELL * 0.5, c.y * CELL + CELL * 0.5)
+	return GRID_O + Vector2(c.x * CELL_W + CELL_W * 0.5, c.y * CELL_H + CELL_H * 0.5)
 
 
 func cell_at(p: Vector2) -> Vector2i:
-	var q := (p - GRID_O) / CELL
+	var q := (p - GRID_O) / Vector2(CELL_W, CELL_H)
 	if q.x < 0 or q.y < 0 or q.x >= GCOLS or q.y >= GROWS:
 		return Vector2i(-1, -1)
 	return Vector2i(int(q.x), int(q.y))
@@ -116,11 +116,16 @@ func free_cell_for(r: Dictionary) -> Vector2i:
 	if CLS[r.cls].kind == "ranged":
 		cols = [0, 1, 2, 3]
 	for cx in cols:
-		for cy in [3, 2, 4, 1, 5, 0, 6]:
+		for cy in [1, 0, 2]:
 			var c := Vector2i(cx, cy)
 			if robot_at_cell(c) == null:
 				return c
 	return Vector2i(-1, -1)
+
+
+func clamp_ground(p: Vector2) -> Vector2:
+	# birim konumunu yer şeridinde tut
+	return Vector2(clampf(p.x, FIELD.position.x + 30.0, FIELD.end.x - 30.0), clampf(p.y, POS_Y_MIN, POS_Y_MAX))
 
 
 func robot_screen_pos(r: Dictionary) -> Vector2:

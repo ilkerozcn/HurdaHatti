@@ -6,11 +6,19 @@ extends Node2D
 
 const SAVE_PATH := "user://hurda_hatti.json"
 const FIELD := Rect2(420, 54, 852, 552)
-const GRID_O := Vector2(612, 118)
-const CELL := 64.0
+# Yandan arena: üstte manzara (y 54-300), altta yer şeridi. Konumlar (pos) birimin gövde ortası;
+# robotun ayağı pos + ROBOT_FOOT, düşmanın ayağı pos + sprite yüksekliğinin yarısı.
+const GROUND_Y := 300.0           # manzara ile yer şeridinin sınırı (ufuk)
+const POS_Y_MIN := 318.0          # birim konumlarının y sınırları (yer şeridi)
+const POS_Y_MAX := 566.0
+const UNIT_SC := 2.5              # sahadaki robot/düşman çizim ölçeği (sprite 32 px → 80 px)
+const ROBOT_FOOT := 30.0
+const GRID_O := Vector2(478, 340) # yerleşim ızgarasının sol üstü (konum uzayında)
+const CELL_W := 85.0
+const CELL_H := 80.0
 const GCOLS := 4
-const GROWS := 7
-const REACTOR := Vector2(490, 342)
+const GROWS := 3
+const REACTOR := Vector2(452, 306)
 const REEL_O := Vector2(66, 108)
 const RCELL := 96.0
 const BENCH_Y := 618.0
@@ -19,13 +27,13 @@ const MAX_WAVE := 20
 const SPIN_COSTS := [10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
 const KICK_COST := 8
 # Arena: düşman ordusunun dizilimi ve gücü
-const ARMY_FRONT_X := 960.0
-const ARMY_BACK_X := 1200.0
-const ARMY_BOSS_X := 1130.0
-const ARMY_ROWS := 7
-const ARMY_COL_GAP := 46.0
+const ARMY_FRONT_X := 950.0
+const ARMY_BACK_X := 1215.0
+const ARMY_BOSS_X := 1120.0
+const ARMY_ROWS := 4
+const ARMY_COL_GAP := 62.0
 const ARMY_BUDGET := 0.55      # eski akış bütçesinin oranı (hepsi birden geldikleri için daha az düşman)
-const ARMY_HP := 1.6           # buna karşılık daha dayanıklı
+const ARMY_HP := 1.7           # buna karşılık daha dayanıklı
 const ARMY_DMG := 1.25
 const ABSORB_TIME := 0.6       # emme animasyonu süresi (sn)
 const FINAL_TRIES := 3         # son dalga en fazla bu kadar denenir
@@ -248,7 +256,8 @@ const EVENTS := [
 const AFFIX := [["Hızlı", "Hız +%40"], ["Zırhlı", "Zırh +%20"], ["Yenilenen", "Saniyede %2 can yeniler"], ["Kalkanlı", "Canının yarısı kadar kalkan"]]
 const CALM_PROG := [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62], [57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]]
 const FIGHT_PROG := [[50, 53, 57], [50, 53, 57], [46, 50, 53], [48, 52, 55], [50, 53, 57], [50, 53, 57], [46, 50, 53], [45, 49, 52]]
-const PROPS := [["tires", 452, 596], ["barrel", 530, 598], ["crate", 905, 84], ["barrel", 962, 80], ["girder", 1010, 594], ["crate", 1130, 596], ["barrel", 1180, 592], ["tires", 455, 90]]
+# yer şeridinin arka kenarındaki dekor (ayak konumu)
+const PROPS := [["tires", 540, 318], ["barrel", 600, 314], ["crate", 880, 316], ["barrel", 935, 312], ["girder", 1040, 318], ["crate", 1160, 316], ["barrel", 1222, 312]]
 
 const SKILLS := {
 	"wall": ["Kalkan Duvarı", "Canının %30'u kadar kalkan kazanır, yakındaki düşmanları 3 sn üstüne çeker."],

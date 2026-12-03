@@ -101,6 +101,7 @@ var tex_reactor: ImageTexture
 var tex_joker: ImageTexture
 var tex_star: ImageTexture
 var floor_tex: ImageTexture
+var backdrop_tex: ImageTexture    # yandan arena manzarası (sektöre göre)
 var menu_tex: ImageTexture
 var sounds := {}
 var sound_cd := {}

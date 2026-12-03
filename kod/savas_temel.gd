@@ -25,13 +25,13 @@ func deploy_army() -> void:
 	place_group(front, ARMY_FRONT_X, 1.0)
 	place_group(back, ARMY_BACK_X, -1.0)
 	for i in bosses.size():
-		place_one(bosses[i], Vector2(ARMY_BOSS_X, REACTOR.y + (i - (bosses.size() - 1) * 0.5) * 90.0))
+		place_one(bosses[i], Vector2(ARMY_BOSS_X, (POS_Y_MIN + POS_Y_MAX) * 0.5 + (i - (bosses.size() - 1) * 0.5) * 90.0))
 
 
 func place_group(list: Array, x0: float, dir: float) -> void:
 	# Sütun sütun dizer; her sütunda en fazla ARMY_ROWS düşman.
-	var top: float = FIELD.position.y + 60.0
-	var h: float = FIELD.size.y - 120.0
+	var top: float = POS_Y_MIN + 14.0
+	var h: float = POS_Y_MAX - POS_Y_MIN - 28.0
 	var i := 0
 	while i < list.size():
 		var n := mini(ARMY_ROWS, list.size() - i)
@@ -79,9 +79,9 @@ func spawn_enemy(entry: Dictionary, at = null, jitter := true) -> void:
 			3:
 				shield = hp * 0.5
 	armor = minf(armor, 0.5)
-	var pos := Vector2(FIELD.end.x + 16, rng.randf_range(FIELD.position.y + 40, FIELD.end.y - 40))
+	var pos := Vector2(FIELD.end.x - 30, rng.randf_range(POS_Y_MIN, POS_Y_MAX))
 	if boss:
-		pos.y = REACTOR.y
+		pos.y = (POS_Y_MIN + POS_Y_MAX) * 0.5
 	if at != null:
 		pos = at
 		if jitter:
@@ -93,7 +93,7 @@ func spawn_enemy(entry: Dictionary, at = null, jitter := true) -> void:
 		"aspd": d.aspd, "range": d.range, "cd": 0.5, "armor": armor,
 		"fly": tp == "flyer", "ranged": tp == "gunner" or tp == "queen", "bomb": tp == "bomber", "boss": boss,
 		"elite": entry.elite, "slow": 0.0, "slow_t": 0.0, "flash": 0.0, "tgt": null, "reward": reward,
-		"rad": d.rad, "dead": false, "walk": rng.randf() * 10.0, "spawn_cd": 4.0,
+		"rad": d.rad * 1.4, "dead": false, "walk": rng.randf() * 10.0, "spawn_cd": 4.0,
 		"affix": affix, "shield": shield, "age": 0.0, "heal_cd": 2.0, "atk_t": 0.0, "stun_t": 0.0, "taunt_t": 0.0, "taunt_by": null,
 		"cloak": tp == "stalker", "reveal_t": 0.0, "aura_cd": 2.0, "trail_cd": 0.5, "charge_cd": 3.0, "charge_t": 0.0, "hit_list": [],
 		"leap_cd": 3.0, "leap": null, "lift": 0.0, "phase": 1, "charge_dir": Vector2.LEFT,
@@ -202,7 +202,7 @@ func upd_zones(dt: float) -> void:
 
 func spawn_turret(r: Dictionary) -> void:
 	var p: Vector2 = r.pos + Vector2(rng.randf_range(45, 95), rng.randf_range(-55, 55))
-	p.y = clampf(p.y, FIELD.position.y + 30, FIELD.end.y - 30)
+	p = clamp_ground(p)
 	minions.append({"kind": "turret", "owner": r, "p": p, "life": 15.0, "cd": 0.6, "ang": 0.0, "boost_t": 0.0, "dead": false, "born": t, "temp": false, "big": false, "tgt": null, "phase": 0.0})
 	add_ring(p, Color("#f0d24a"), 30.0)
 	for i in 6:
@@ -638,4 +638,4 @@ func separate() -> void:
 				a.pos -= push * wa
 				b.pos += push * wb
 	for e in enemies:
-		e.pos.y = clampf(e.pos.y, FIELD.position.y + 16, FIELD.end.y - 12)
+		e.pos.y = clampf(e.pos.y, POS_Y_MIN, POS_Y_MAX)

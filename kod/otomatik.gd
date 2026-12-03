@@ -177,7 +177,7 @@ func absorb_test() -> void:
 	robots.append(a)
 	var b := new_robot(2, 0)
 	b.loc = "field"
-	b.cell = Vector2i(1, 3)
+	b.cell = Vector2i(1, 1)
 	robots.append(b)
 	# 1) mod kapalı: üstüne bırakmak yer değiştirir, kimse yok olmaz
 	absorb_mode = false
@@ -282,11 +282,11 @@ func skill_test() -> void:
 			r.star = p[2]
 			r.xp = 6 if r.star == 3 else (2 if r.star == 2 else 0)
 			r.loc = "field"
-			r.cell = Vector2i(2, 3)
+			r.cell = Vector2i(2, 1)
 			robots.append(r)
 			var tank := new_robot(0, 3)
 			tank.loc = "field"
-			tank.cell = Vector2i(3, 2)
+			tank.cell = Vector2i(3, 0)
 			robots.append(tank)
 			preview = build_wave(wave)
 			start_wave()

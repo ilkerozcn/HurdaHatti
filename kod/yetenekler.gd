@@ -248,7 +248,7 @@ func cast_skill(r: Dictionary) -> bool:
 			if enemies.is_empty():
 				return false
 			for i in 6:
-				var mp := Vector2(rng.randf_range(820, 1180), rng.randf_range(FIELD.position.y + 40, FIELD.end.y - 40))
+				var mp := Vector2(rng.randf_range(820, 1180), rng.randf_range(POS_Y_MIN, POS_Y_MAX))
 				mines.append({"p": mp, "used": false, "dmg": s.atk * 3.0 * s.summon * p, "own": r})
 				fx.append({"k": "laser", "a": r.pos, "b": mp, "t": 0.25, "t0": 0.25, "col": C_GOLD, "w": 2.0})
 		"swarm", "hivemind":

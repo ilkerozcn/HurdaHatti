@@ -54,9 +54,10 @@ func new_run() -> void:
 	next_wave_mod = {}
 	hitstop = 0.0
 	floor_tex = make_floor(213, 138, 7 + sector, SECTORS[sector].floor)
+	backdrop_tex = make_backdrop(sector)
 	vents.clear()
 	if sector == 1:
-		for vp in [Vector2(950, 176), Vector2(1090, 470), Vector2(708, 214)]:
+		for vp in [Vector2(890, 400), Vector2(1060, 520), Vector2(1190, 420)]:
 			vents.append({"p": vp, "t": rng.randf_range(4.0, 9.0)})
 	shown_gold = 0.0
 	tut_step = -1 if save_data.get("tut_done", false) or autotest else 0
@@ -80,7 +81,7 @@ func new_run() -> void:
 				break
 	var first := new_robot(first_cls, 0)
 	first.loc = "field"
-	first.cell = Vector2i(0, 3)
+	first.cell = Vector2i(0, 1)
 	robots.append(first)
 	begin_prep()
 	state = "prep"
@@ -214,7 +215,7 @@ func start_wave() -> void:
 	zones.clear()
 	for i in 3 * int(items_owned.get("mines", 0)):
 		# iki ordunun arasındaki boş şeride (düşmanların altına değil)
-		mines.append({"p": Vector2(rng.randf_range(880, 935), rng.randf_range(FIELD.position.y + 40, FIELD.end.y - 40)), "used": false})
+		mines.append({"p": Vector2(rng.randf_range(880, 935), rng.randf_range(POS_Y_MIN, POS_Y_MAX)), "used": false})
 	wave_intro = 1.8
 	if tut_step == 3:
 		tut_step = 4

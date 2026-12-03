@@ -86,7 +86,7 @@ func draw_game() -> void:
 				tip = "YER DEĞİŞTİR\n(Emmek için E ile EMME MODU'nu aç)"
 		elif BIN.has_point(p):
 			tip = "SAT: +%d hurda" % sell_value(drag)
-		draw_robot(drag, p + Vector2(0, -4), 2.0, 0.85, false)
+		draw_robot(drag, p + Vector2(0, -4), UNIT_SC, 0.85, false)
 	if banner_t > 0.0:
 		var a := clampf(banner_t / 0.5, 0.0, 1.0)
 		var w := font_body.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40

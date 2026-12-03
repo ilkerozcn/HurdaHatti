@@ -102,7 +102,7 @@ func draw_tutorial() -> void:
 		4:
 			if wave < 2:
 				return
-			target = Rect2(GRID_O, Vector2(GCOLS * CELL, GROWS * CELL))
+			target = Rect2(GRID_O, Vector2(GCOLS * CELL_W, GROWS * CELL_H))
 			msg = "EMME: E tuşuyla (ya da sahanın altındaki düğmeyle) EMME MODU'nu aç, sonra bir robotu başka bir robotun üstüne bırak. Alttaki onu emer, seviye atlar. Sv.3'te terfi!"
 		5:
 			target = Rect2(1076, 622, 90, 78)

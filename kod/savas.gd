@@ -50,6 +50,19 @@ func sim(dt: float) -> void:
 		if not e.dead:
 			upd_enemy(e, dt, alive_r)
 	separate()
+	# yandan arena: herkes yer şeridinde kalsın; robotlar iç içe girmesin
+	for i in alive_r.size():
+		var a: Dictionary = alive_r[i]
+		for j in range(i + 1, alive_r.size()):
+			var b: Dictionary = alive_r[j]
+			var dv: Vector2 = b.pos - a.pos
+			var l := dv.length()
+			if l < 34.0 and l > 0.01:
+				var push := dv / l * (34.0 - l) * 0.5
+				a.pos -= push
+				b.pos += push
+	for r in alive_r:
+		r.pos = clamp_ground(r.pos)
 	upd_shots(dt)
 	if sector == 1:
 		upd_vents(dt)
@@ -91,7 +104,7 @@ func upd_builder(r: Dictionary, dt: float) -> void:
 	var s: Dictionary = r.s
 	if s.mine_mode:
 		r.build_cd = s.mine_cd
-		var p := Vector2(rng.randf_range(860, 1180), clampf(r.pos.y + rng.randf_range(-150, 150), FIELD.position.y + 40, FIELD.end.y - 40))
+		var p := Vector2(rng.randf_range(860, 1180), clampf(r.pos.y + rng.randf_range(-120, 120), POS_Y_MIN, POS_Y_MAX))
 		mines.append({"p": p, "used": false, "dmg": s.atk * 3.0 * s.summon, "own": r})
 		fx.append({"k": "laser", "a": r.pos, "b": p, "t": 0.2, "t0": 0.2, "col": C_GOLD, "w": 2.0})
 		r.atk_t = 0.3
@@ -338,8 +351,7 @@ func ranged_move(r: Dictionary, dt: float, mvf: float) -> void:
 				step = (goal - r.pos).normalized() * minf(dist - want, spd * dt)
 	if step != Vector2.ZERO:
 		r.pos += step
-		r.pos.x = clampf(r.pos.x, FIELD.position.x + 30.0, FIELD.end.x - 30.0)
-		r.pos.y = clampf(r.pos.y, FIELD.position.y + 30.0, FIELD.end.y - 20.0)
+		r.pos = clamp_ground(r.pos)
 		r.walked = float(r.get("walked", 0.0)) + step.length()
 		r.moving = true
 

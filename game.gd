@@ -29,6 +29,7 @@ func _ready() -> void:
 	build_textures()
 	build_sfx()
 	floor_tex = make_floor(213, 138, 7, SECTORS[0].floor)
+	backdrop_tex = make_backdrop(0)
 	menu_tex = make_floor(320, 180, 3, SECTORS[0].floor)
 	for i in 3:
 		sector_prev.append(make_floor(70, 30, 11 + i, SECTORS[i].floor))

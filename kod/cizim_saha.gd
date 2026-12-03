@@ -18,8 +18,6 @@ func _draw_glow() -> void:
 	gl(REACTOR + o, 40.0, Color(0.6, 0.95, 1.0, 0.5))
 	if reactor_flash > 0.0:
 		gl(REACTOR + o, 100.0, Color(1.0, 0.3, 0.2, 0.7))
-	for i in 4:
-		gl(Vector2(FIELD.end.x - 4, FIELD.position.y + 70 + i * 140) + o, 80.0, Color(1.0, 0.35, 0.1, 0.13 + 0.06 * sin(t * 2.0 + i)))
 	for s_ in shots:
 		gl(s_.pos + o, 18.0, Color(s_.col, 0.6))
 	for f in fx:
@@ -87,62 +85,68 @@ func _draw_glow() -> void:
 func draw_field() -> void:
 	cur_off = shake_off
 	draw_set_transform(cur_off)
-	draw_texture_rect(floor_tex, FIELD, false)
+	if backdrop_tex == null:
+		backdrop_tex = make_backdrop(sector)
+	draw_texture_rect(backdrop_tex, FIELD, false)
+	# kayan bulutlar (gökyüzünde)
+	var cloud_c := Color(1, 1, 1, 0.10) if sector != 1 else Color(0.2, 0.08, 0.06, 0.25)
+	for i in 4:
+		var cx0 := FIELD.position.x + fmod(i * 260.0 + t * (6.0 + i * 2.0), FIELD.size.x + 200.0) - 100.0
+		var cy0 := FIELD.position.y + 30.0 + i * 34.0
+		for k in 3:
+			ellipse(Vector2(cx0 + k * 26.0, cy0 - (8.0 if k == 1 else 0.0)), 30.0, 10.0, cloud_c)
+	# arka kenardaki dekor
 	for pr in PROPS:
 		var ptex: Texture2D = tex_props[pr[0]]
-		spr_feet(ptex, Vector2(pr[1], pr[2]), Vector2(2, 2), 0.0, Color(0.85, 0.85, 0.9) if sector != 2 else Color(0.75, 0.85, 1.0))
+		spr_feet(ptex, Vector2(pr[1], pr[2]), Vector2(2.4, 2.4), 0.0, Color(0.72, 0.72, 0.78) if sector != 2 else Color(0.75, 0.85, 1.0))
+	var foot := Vector2(0, ROBOT_FOOT)
 	if sector == 1:
 		for v in vents:
-			ellipse(v.p, 30, 14, Color("#1a0a06"))
-			ellipse(v.p, 24, 10, Color("#5a1a08"))
+			var vp: Vector2 = v.p + foot
+			ellipse(vp, 34, 10, Color("#1a0a06"))
+			ellipse(vp, 27, 7, Color("#5a1a08"))
 			var hot := 0.5 + 0.3 * sin(t * 3.0 + v.p.x)
 			if state == "battle" and v.t < 1.4:
 				hot = 0.7 + 0.3 * sin(t * 25.0)
-			ellipse(v.p, 16, 6, Color(1.0, 0.45, 0.1, hot))
-			ellipse(v.p + Vector2(-3, -1), 7, 3, Color(1.0, 0.85, 0.3, hot))
-	# spawn kapısı
-	var gx := FIELD.end.x - 14
-	draw_rect(Rect2(gx, FIELD.position.y, 14, FIELD.size.y), Color("#1a0c08"))
-	for i in 15:
-		var yy := FIELD.position.y + fmod(i * 40.0 + t * 26.0, FIELD.size.y)
-		draw_rect(Rect2(gx + 2, yy, 10, minf(18.0, FIELD.end.y - yy)), Color("#7a3a1a"))
-	# ızgara
+			ellipse(vp, 18, 4.5, Color(1.0, 0.45, 0.1, hot))
+			ellipse(vp + Vector2(-3, -1), 8, 2, Color(1.0, 0.85, 0.3, hot))
+	# yerleşim karoları (ayak hizasında, yere yatık)
 	var prep := state == "prep"
-	for cx in GCOLS:
-		for cy in GROWS:
-			var cr := Rect2(GRID_O + Vector2(cx * CELL, cy * CELL), Vector2(CELL, CELL)).grow(-3)
-			draw_rect(cr, Color(1, 1, 1, 0.045 if prep else 0.015))
-			if prep:
-				draw_rect(cr, Color(0.6, 0.8, 1.0, 0.12), false, 1.0)
 	if prep:
-		var gr := Rect2(GRID_O, Vector2(GCOLS * CELL, GROWS * CELL)).grow(2)
-		draw_rect(gr, Color(0.45, 0.75, 1.0, 0.25 + 0.1 * sin(t * 2.0)), false, 2.0)
-		txt(Vector2(gr.position.x, gr.position.y - 6), "YERLEŞİM ALANI", 11, Color(0.6, 0.8, 1.0, 0.7), 1, gr.size.x)
+		for cx in GCOLS:
+			for cy in GROWS:
+				var fc := cell_center(Vector2i(cx, cy)) + foot
+				ellipse(fc, CELL_W * 0.44, 12, Color(0.6, 0.8, 1.0, 0.07))
+				ellipse(fc, CELL_W * 0.44, 12, Color(0.6, 0.8, 1.0, 0.22), false, 1.0)
+		var gr := Rect2(GRID_O, Vector2(GCOLS * CELL_W, GROWS * CELL_H))
+		txt(Vector2(gr.position.x, GROUND_Y + 12), "YERLEŞİM ALANI", 11, Color(0.6, 0.8, 1.0, 0.75), 1, gr.size.x, 2)
 		if dragging and drag != null:
 			var c := cell_at(mouse)
 			if c.x >= 0:
 				var o = robot_at_cell(c)
-				var cr2 := Rect2(GRID_O + Vector2(c.x * CELL, c.y * CELL), Vector2(CELL, CELL)).grow(-3)
+				var fc2 := cell_center(c) + foot
 				var ok: bool = o != null or drag.loc == "field" or field_count() < field_limit
 				var hc := C_GOLD if o != null and o != drag else (C_GREEN if ok else C_RED)
-				draw_rect(cr2, Color(hc, 0.2))
-				draw_rect(cr2, hc, false, 2.0)
+				ellipse(fc2, CELL_W * 0.46, 13, Color(hc, 0.25))
+				ellipse(fc2, CELL_W * 0.46, 13, hc, false, 2.0)
 		elif applying != null:
 			var ar = robot_under(mouse)
 			if ar != null and ar.loc == "field":
-				draw_rect(Rect2(GRID_O + Vector2(ar.cell.x * CELL, ar.cell.y * CELL), Vector2(CELL, CELL)).grow(-3), C_BLUE, false, 3.0)
-	# mayınlar & enkaz
+				ellipse(cell_center(ar.cell) + foot, CELL_W * 0.46, 13, C_BLUE, false, 3.0)
+	# mayınlar & enkaz & alanlar (yer üstünde)
 	for m in mines:
 		if not m.used:
-			ellipse(m.p, 8, 4, Color("#2a2a33"))
-			ellipse(m.p + Vector2(0, -1), 6, 3, Color("#4a4a55"))
-			draw_rect(Rect2(m.p - Vector2(1.5, 4), Vector2(3, 3)), C_RED if fmod(t * 3.0 + m.p.x, 1.0) < 0.5 else Color("#5a1a1a"))
+			var mp: Vector2 = m.p + foot
+			ellipse(mp, 10, 4, Color("#2a2a33"))
+			ellipse(mp + Vector2(0, -1), 7, 3, Color("#4a4a55"))
+			draw_rect(Rect2(mp - Vector2(1.5, 5), Vector2(3, 3)), C_RED if fmod(t * 3.0 + m.p.x, 1.0) < 0.5 else Color("#5a1a1a"))
 	for w in wrecks:
-		spr_feet(w.tex, w.p + Vector2(0, 22), Vector2(2, 1.4), w.rot, Color(0.22, 0.22, 0.28, 0.85))
+		spr_feet(w.tex, w.p + foot, Vector2(UNIT_SC, UNIT_SC * 0.6), w.rot, Color(0.22, 0.22, 0.28, 0.85))
 	for z in zones:
 		var za: float = clampf(z.t / z.t0, 0.0, 1.0)
-		ellipse(z.p, z.r, z.r * 0.45, Color(z.col, 0.2 * za + 0.06 * sin(t * 12.0 + z.p.x)))
-		ellipse(z.p, z.r * 0.6, z.r * 0.27, Color(z.col.lightened(0.3), 0.25 * za))
+		var zp: Vector2 = z.p + foot * 0.7
+		ellipse(zp, z.r, z.r * 0.35, Color(z.col, 0.2 * za + 0.06 * sin(t * 12.0 + z.p.x)))
+		ellipse(zp, z.r * 0.6, z.r * 0.2, Color(z.col.lightened(0.3), 0.25 * za))
 	for m in minions:
 		if m.kind == "turret":
 			ellipse(m.p + Vector2(0, 8), 14, 4, Color(0, 0, 0, 0.4))
@@ -160,19 +164,19 @@ func draw_field() -> void:
 		var hs: Dictionary = calc(hov) if state != "battle" else hov.s
 		var hp_ := robot_screen_pos(hov) if not dragging else mouse
 		var rr: float = hs.range if CLS[hov.cls].kind == "ranged" else hs.leash
-		draw_circle(hp_, rr, Color(CLS[hov.cls].color, 0.07))
-		ellipse(hp_, rr, rr, Color(CLS[hov.cls].color, 0.5), false, 1.5)
+		ellipse(hp_ + Vector2(0, ROBOT_FOOT), rr, rr * 0.4, Color(CLS[hov.cls].color, 0.07))
+		ellipse(hp_ + Vector2(0, ROBOT_FOOT), rr, rr * 0.4, Color(CLS[hov.cls].color, 0.5), false, 1.5)
 	# varlıklar (y sırası)
 	var drawables: Array = []
 	for r in robots:
 		if r.loc == "field" and (state != "battle" or r.alive) and not (dragging and r == drag):
-			drawables.append([robot_screen_pos(r).y, 0, r])
+			drawables.append([robot_screen_pos(r).y + ROBOT_FOOT, 0, r])
 	for e in enemies:
-		drawables.append([e.pos.y, 1, e])
+		drawables.append([e.pos.y + tex_enemy[e.type].get_height() * UNIT_SC * 0.5, 1, e])
 	drawables.sort_custom(func(a, b): return a[0] < b[0])
 	for d in drawables:
 		if d[1] == 0:
-			draw_robot(d[2], robot_screen_pos(d[2]), 2.0, 1.0, state == "battle")
+			draw_robot(d[2], robot_screen_pos(d[2]), UNIT_SC, 1.0, state == "battle")
 		else:
 			draw_enemy(d[2])
 	for s_ in shots:
@@ -473,36 +477,37 @@ func draw_robot(r: Dictionary, p: Vector2, sc: float, alpha: float, battle: bool
 			rot = sin(t * 16.0 + r.id) * 0.03
 		if r.skill_act in ["spin", "cyclone"] and r.skill_t > 0.0:
 			rot = t * 25.0
-	var feet := p + Vector2(0, 24)
+	var k := sc / 2.0
+	var feet := p + Vector2(0, 12.0 * sc)
 	var a2 := alpha * (0.45 if battle and r.inv_t > 0.0 else 1.0)
 	var tint := Color(0.65, 0.85, 1.35, a2) if battle and r.frozen_t > 0.0 else Color(1, 1, 1, a2)
-	ellipse(feet + Vector2(0, -2), 17, 5, Color(0, 0, 0, 0.4 * alpha))
-	ellipse(feet + Vector2(0, -2), 19, 6, Color(rar_color(r.rar), 0.85 * alpha), false, 2.0)
+	ellipse(feet + Vector2(0, -2), 17 * k, 5 * k, Color(0, 0, 0, 0.4 * alpha))
+	ellipse(feet + Vector2(0, -2), 19 * k, 6 * k, Color(rar_color(r.rar), 0.85 * alpha), false, 2.0)
 	if r.branch == HYBRID:
 		# hibrit: emilen sınıfın renginde nabız gibi atan aşı halkası
 		var hc: Color = CLS[r.inf].color
-		ellipse(feet + Vector2(0, -2), 22, 8, Color(hc, (0.55 + 0.3 * sin(t * 4.0)) * alpha), false, 2.0 if r.star < 3 else 3.0)
+		ellipse(feet + Vector2(0, -2), 22 * k, 8 * k, Color(hc, (0.55 + 0.3 * sin(t * 4.0)) * alpha), false, 2.0 if r.star < 3 else 3.0)
 	if selected == r:
-		ellipse(feet + Vector2(0, -2), 23, 8, Color(1, 1, 1, 0.6 + 0.3 * sin(t * 6.0)), false, 2.0)
+		ellipse(feet + Vector2(0, -2), 23 * k, 8 * k, Color(1, 1, 1, 0.6 + 0.3 * sin(t * 6.0)), false, 2.0)
 	if rot != 0.0 and r.skill_t > 0.0:
-		spr_feet(tex, feet + Vector2(0, -30) + Vector2(0, 30).rotated(rot), Vector2(sx, sy), rot, tint)
+		spr_feet(tex, feet + Vector2(0, -15.0 * sc) + Vector2(0, 15.0 * sc).rotated(rot), Vector2(sx, sy), rot, tint)
 	else:
 		spr_feet(tex, feet, Vector2(sx, sy), rot, tint)
 	if battle and r.jam:
 		for i in 3:
 			if fmod(t * 9.0 + i, 1.0) < 0.5:
-				draw_rect(Rect2(p + Vector2(-10 + i * 8, -52), Vector2(3, 3)), C_RED)
+				draw_rect(Rect2(p + Vector2(-10 + i * 8, -26.0 * sc), Vector2(3, 3)), C_RED)
 	if (r.flash > 0.0 and battle) or r.evo_t > 0.0:
 		var wa := 0.85 if r.evo_t <= 0.0 else clampf(sin(r.evo_t / 1.2 * PI) * 1.2, 0.0, 1.0)
 		spr_feet(rtex_w(r, 14 if r.evo_t <= 0.0 else 0), feet, Vector2(sx, sy), rot, Color(1, 1, 1, wa))
-	brand_emblem(p + Vector2(-22, 16), r.brand, alpha)
-	lvl_badge(p + Vector2(0, -56 if battle else (-36 if r.star < 3 else -40)), r, alpha)
+	brand_emblem(p + Vector2(-11, 8) * sc, r.brand, alpha)
+	lvl_badge(p + Vector2(0, (-28.0 if battle else (-18.0 if r.star < 3 else -20.0)) * sc), r, alpha)
 	if r.get("lock", false) and not battle:
-		draw_lock_icon(p + Vector2(16, 8), alpha)
+		draw_lock_icon(p + Vector2(8, 4) * sc, alpha)
 	if battle:
-		var hpw := 32.0
+		var hpw := 16.0 * sc
 		var frac: float = clampf(r.hp / r.s.hp, 0.0, 1.0)
-		var hb := Rect2(p + Vector2(-hpw * 0.5, -46), Vector2(hpw, 4))
+		var hb := Rect2(p + Vector2(-hpw * 0.5, -23.0 * sc), Vector2(hpw, 4))
 		draw_rect(Rect2(hb.position - Vector2(1, 1), Vector2(hpw + 2, 9)), Color.BLACK)
 		draw_rect(Rect2(hb.position, Vector2(hpw * frac, 4)), C_GREEN if frac > 0.35 else C_RED)
 		draw_rect(Rect2(hb.position, Vector2(hpw * frac, 1)), Color(1, 1, 1, 0.4))
@@ -521,19 +526,19 @@ func draw_enemy(e: Dictionary) -> void:
 	if e.atk_t > 0.0:
 		var ak: float = sin((0.22 - e.atk_t) / 0.22 * PI)
 		p += Vector2(-7.0 * ak, -2.0 * ak)
-	var h := tex.get_height() * 2.0
+	var h := tex.get_height() * UNIT_SC
 	var lift := 0.0
 	if e.fly:
-		lift = -16.0 + sin(t * 6.0 + e.walk) * 3.0
+		lift = -48.0 + sin(t * 6.0 + e.walk) * 4.0
 	lift += e.lift
 	if e.type == "jammer":
 		ellipse(p + Vector2(0, 10), 100, 40, Color(1, 0.2, 0.2, 0.06 + 0.04 * sin(t * 6.0)))
 		ellipse(p + Vector2(0, 10), 100, 40, Color(1, 0.3, 0.3, 0.25), false, 1.0)
 	var feet := p + Vector2(0, h * 0.5)
-	ellipse(feet + Vector2(0, -2), tex.get_width() * 0.8, 9.0 if e.boss else 4.0, Color(0, 0, 0, 0.4))
+	ellipse(feet + Vector2(0, -2), tex.get_width() * UNIT_SC * 0.4, 9.0 if e.boss else 5.0, Color(0, 0, 0, 0.4))
 	if e.elite:
-		ellipse(feet + Vector2(0, -2), tex.get_width() * 0.95, 7.0, Color(1.0, 0.8, 0.2, 0.5 + 0.3 * sin(t * 6.0)), false, 2.0)
-	var sc := Vector2(2, 2)
+		ellipse(feet + Vector2(0, -2), tex.get_width() * UNIT_SC * 0.48, 8.0, Color(1.0, 0.8, 0.2, 0.5 + 0.3 * sin(t * 6.0)), false, 2.0)
+	var sc := Vector2(UNIT_SC, UNIT_SC)
 	var rot := 0.0
 	if not e.fly:
 		rot = sin(e.walk * 1.3) * (0.04 if e.boss else 0.05)
@@ -559,7 +564,7 @@ func draw_enemy(e: Dictionary) -> void:
 			var ang := t * 6.0 + i * TAU / 3.0
 			draw_rect(Rect2(Vector2(p.x + cos(ang) * 12.0 - 2, top - 8 + sin(ang) * 4.0), Vector2(4, 4)), C_GOLD)
 	if (e.hp < e.maxhp or e.boss or e.elite) and not e.cloak:
-		var w := 90.0 if e.boss else 30.0
+		var w := 110.0 if e.boss else 40.0
 		var hb := Rect2(p.x - w * 0.5, top, w, 7 if e.boss else 4)
 		draw_rect(hb.grow(1), Color.BLACK)
 		draw_rect(Rect2(hb.position, Vector2(w * clampf(e.hp / e.maxhp, 0, 1), hb.size.y)), C_GOLD if e.elite else Color("#ff9a3c"))

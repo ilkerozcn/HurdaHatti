@@ -192,6 +192,127 @@ func build_textures() -> void:
 	tex_star = make_tex(SPR_STAR, {})
 
 
+func make_backdrop(sec: int) -> ImageTexture:
+	# Yandan arena manzarası: 284x184 piksel çizilir, FIELD'e ×3 büyütülür (piksel-art dokusu).
+	# Üstte gökyüzü + uzak hurda dağları + vinçler + yakın yığınlar, ufuktan sonra yer şeridi.
+	var W := 284
+	var H := 184
+	var hz := int((GROUND_Y - FIELD.position.y) / 3.0)   # ufuk satırı
+	var pal: Array = [
+		# gök üst, gök alt, güneş, uzak, orta, yer üst, yer alt, yer koyu, pas/ışık
+		[Color("#2b3a5e"), Color("#e9a06a"), Color("#ffe2a0"), Color("#4b3c55"), Color("#5c4036"), Color("#5a4232"), Color("#7a5a40"), Color("#3a2a20"), Color("#b25a2e")],
+		[Color("#2a1418"), Color("#ff7a34"), Color("#ffd070"), Color("#331a1c"), Color("#4a2a22"), Color("#3a2620"), Color("#55382a"), Color("#22140f"), Color("#ff7a1a")],
+		[Color("#7fa6d4"), Color("#e6f1ff"), Color("#ffffff"), Color("#7486a8"), Color("#8796b4"), Color("#b9c7da"), Color("#dbe6f2"), Color("#8a9ab4"), Color("#6a8cae")],
+	][sec]
+	var g := RandomNumberGenerator.new()
+	g.seed = 1234 + sec * 77
+	var img := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
+	# gökyüzü: dikey gradyan, 2x2 sıralı titreme (dither) ile bantlı
+	var bayer := [[0.0, 0.5], [0.75, 0.25]]
+	for y in hz:
+		var k := float(y) / float(hz)
+		for x in W:
+			var kk := clampf(k + (bayer[y % 2][x % 2] - 0.375) * 0.09, 0.0, 1.0)
+			var steps := 7.0
+			kk = floor(kk * steps) / steps
+			img.set_pixel(x, y, pal[0].lerp(pal[1], kk))
+	# güneş ve hale
+	var sun := Vector2(58, hz - 26)
+	for y in hz:
+		for x in W:
+			var d := Vector2(x, y).distance_to(sun)
+			if d < 11.0:
+				img.set_pixel(x, y, pal[2])
+			elif d < 15.0 and (x + y) % 2 == 0:
+				img.set_pixel(x, y, pal[2].lerp(img.get_pixel(x, y), 0.5))
+	# uzak hurda dağları (silüet)
+	var far := []
+	for x in W:
+		var hgt := 14.0 + 6.0 * sin(x * 0.045) + 4.0 * sin(x * 0.11 + 1.3) + g.randf_range(-1.0, 1.0)
+		far.append(int(hz - hgt))
+	for x in W:
+		for y in range(far[x], hz):
+			img.set_pixel(x, y, pal[3])
+	# vinçler (uzak katmanda)
+	for cx in [150, 236]:
+		var top := hz - 44
+		for y in range(top, hz):
+			img.set_pixel(cx, y, pal[3].darkened(0.25))
+			img.set_pixel(cx + 1, y, pal[3].darkened(0.25))
+			if (y - top) % 4 == 0:
+				img.set_pixel(cx - 1, y, pal[3].darkened(0.25))
+				img.set_pixel(cx + 2, y, pal[3].darkened(0.25))
+		for x in range(cx - 22, cx + 14):
+			img.set_pixel(clampi(x, 0, W - 1), top, pal[3].darkened(0.25))
+		for y in range(top, top + 12):
+			img.set_pixel(cx - 18, y, pal[3].darkened(0.35))
+	# Döküm: alevli bacalar
+	if sec == 1:
+		for bx in [100, 190, 262]:
+			for y in range(hz - 36, hz):
+				for x in range(bx, bx + 4):
+					img.set_pixel(x, y, pal[3].darkened(0.3))
+			for i in 6:
+				img.set_pixel(bx + 1 + i % 2, hz - 37 - i, pal[8].lerp(pal[2], i / 6.0))
+	# yakın hurda yığınları
+	var mid := []
+	for x in W:
+		var hgt2 := 6.0 + 4.0 * absf(sin(x * 0.07 + 0.7)) + 3.0 * sin(x * 0.19) + g.randf_range(-1.0, 1.0)
+		mid.append(int(hz - hgt2))
+	for x in W:
+		for y in range(mid[x], hz):
+			var c: Color = pal[4]
+			if y == mid[x]:
+				c = pal[4].lightened(0.18)
+				if sec == 2:
+					c = Color.WHITE
+			elif g.randf() < 0.05:
+				c = pal[8].darkened(0.2)
+			img.set_pixel(x, y, c)
+	# yer şeridi: arkadan (ufuk) öne doğru koyudan açığa, plaka dikişleri ve döküntü
+	for y in range(hz, H):
+		var k2 := float(y - hz) / float(H - hz)
+		for x in W:
+			var c2: Color = pal[5].lerp(pal[6], clampf(k2 * 1.2, 0.0, 1.0))
+			var n := g.randf()
+			if n < 0.07:
+				c2 = c2.darkened(0.12)
+			elif n > 0.96:
+				c2 = c2.lightened(0.1)
+			img.set_pixel(x, y, c2)
+	# ufuk çizgisi ve gölgesi
+	for x in W:
+		img.set_pixel(x, hz, pal[7])
+		img.set_pixel(x, hz + 1, pal[7].lerp(pal[5], 0.5))
+	# yatay plaka dikişleri (perspektif: arkada sık, önde seyrek)
+	for row in [hz + 8, hz + 20, hz + 37, hz + 60]:
+		if row < H:
+			for x in W:
+				if (x / 3) % 2 == 0:
+					img.set_pixel(x, row, pal[7].lerp(img.get_pixel(x, row), 0.4))
+	# döküntü / pas lekeleri / sektöre özel
+	for i in 140:
+		var px := g.randi_range(0, W - 1)
+		var py := g.randi_range(hz + 3, H - 1)
+		var c3: Color = pal[8] if g.randf() < 0.5 else pal[7]
+		if sec == 1 and g.randf() < 0.3:
+			c3 = pal[8].lightened(0.2)
+		img.set_pixel(px, py, c3)
+		if g.randf() < 0.5 and px + 1 < W:
+			img.set_pixel(px + 1, py, c3.darkened(0.2))
+	if sec == 1:
+		# lav çatlakları
+		for i in 6:
+			var lx := g.randi_range(10, W - 30)
+			var ly := g.randi_range(hz + 10, H - 6)
+			for j in 18:
+				lx += 1
+				ly += g.randi_range(-1, 1)
+				if lx < W and ly > hz and ly < H:
+					img.set_pixel(lx, ly, pal[8])
+	return ImageTexture.create_from_image(img)
+
+
 func make_floor(w: int, h: int, seed_: int, pal: Array) -> ImageTexture:
 	var g := RandomNumberGenerator.new()
 	g.seed = seed_
